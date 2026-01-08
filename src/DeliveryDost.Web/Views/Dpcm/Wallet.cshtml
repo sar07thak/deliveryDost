@@ -1,0 +1,196 @@
+@model DeliveryDost.Web.ViewModels.Dpcm.DpcmWalletViewModel
+@{
+    ViewData["Title"] = "Commission Wallet";
+}
+
+<div class="page-header">
+    <h1 class="page-title">Commission Wallet</h1>
+    <p class="page-subtitle">Manage your earnings and withdrawals</p>
+</div>
+
+<!-- Balance Cards -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>&#8377;@Model.CurrentBalance.ToString("N2")</h3>
+                <p>Current Balance</p>
+            </div>
+            <div class="stat-icon primary">
+                <i class="bi bi-wallet2"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>&#8377;@Model.AvailableBalance.ToString("N2")</h3>
+                <p>Available</p>
+            </div>
+            <div class="stat-icon success">
+                <i class="bi bi-cash-stack"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>&#8377;@Model.HoldBalance.ToString("N2")</h3>
+                <p>On Hold</p>
+            </div>
+            <div class="stat-icon warning">
+                <i class="bi bi-hourglass-split"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>&#8377;@Model.TotalEarned.ToString("N2")</h3>
+                <p>Total Earned</p>
+            </div>
+            <div class="stat-icon info">
+                <i class="bi bi-graph-up-arrow"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Transactions -->
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <span>Recent Transactions</span>
+                <a asp-action="CommissionReport" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.RecentTransactions.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Description</th>
+                                    <th>Type</th>
+                                    <th class="text-end">Amount</th>
+                                    <th class="text-end">Balance</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var txn in Model.RecentTransactions)
+                                {
+                                    var isCredit = txn.Type == "COMMISSION" || txn.Type == "BONUS" || txn.Type == "REFUND";
+                                    <tr>
+                                        <td>@txn.CreatedAt.ToString("dd MMM yyyy")</td>
+                                        <td>
+                                            <div>@txn.Description</div>
+                                            <small class="text-muted">@txn.ReferenceId</small>
+                                        </td>
+                                        <td>
+                                            <span class="badge @(isCredit ? "bg-success" : "bg-danger")">
+                                                @txn.Type
+                                            </span>
+                                        </td>
+                                        <td class="text-end @(isCredit ? "text-success" : "text-danger")">
+                                            @(isCredit ? "+" : "-")&#8377;@Math.Abs(txn.Amount).ToString("N2")
+                                        </td>
+                                        <td class="text-end">&#8377;@txn.BalanceAfter.ToString("N2")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-state">
+                        <i class="bi bi-receipt"></i>
+                        <h5>No transactions yet</h5>
+                        <p>Your commission transactions will appear here</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Withdrawal Panel -->
+    <div class="col-lg-4">
+        <!-- Bank Details Card -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <span>Payout Bank Account</span>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <small class="text-muted">Bank</small>
+                    <div class="fw-bold">@(string.IsNullOrEmpty(Model.BankName) ? "Not Configured" : Model.BankName)</div>
+                </div>
+                <div class="mb-3">
+                    <small class="text-muted">Account Number</small>
+                    <div class="fw-bold">@(string.IsNullOrEmpty(Model.BankAccountNumber) ? "-" : "XXXX" + Model.BankAccountNumber.Substring(Math.Max(0, Model.BankAccountNumber.Length - 4)))</div>
+                </div>
+                <div>
+                    <small class="text-muted">IFSC</small>
+                    <div class="fw-bold">@(string.IsNullOrEmpty(Model.BankIFSC) ? "-" : Model.BankIFSC)</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Withdrawal Request -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <span>Request Withdrawal</span>
+            </div>
+            <div class="card-body">
+                @if (Model.AvailableBalance > 0)
+                {
+                    <form asp-action="RequestWithdrawal" method="post">
+                        <div class="mb-3">
+                            <label class="form-label">Amount (INR)</label>
+                            <input type="number" class="form-control" name="amount"
+                                   min="100" max="@Model.AvailableBalance" step="0.01"
+                                   placeholder="Minimum 100" required />
+                            <small class="text-muted">Available: &#8377;@Model.AvailableBalance.ToString("N2")</small>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-bank me-2"></i>Request Withdrawal
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <div class="text-center text-muted">
+                        <i class="bi bi-wallet2 fs-1"></i>
+                        <p class="mt-2">No balance available for withdrawal</p>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Pending Withdrawals -->
+        @if (Model.PendingWithdrawals.Any())
+        {
+            <div class="card">
+                <div class="card-header">
+                    <span>Pending Withdrawals</span>
+                </div>
+                <div class="card-body p-0">
+                    @foreach (var withdrawal in Model.PendingWithdrawals)
+                    {
+                        <div class="list-item">
+                            <div>
+                                <div class="fw-bold">&#8377;@withdrawal.Amount.ToString("N2")</div>
+                                <small class="text-muted">@withdrawal.RequestedAt.ToString("dd MMM yyyy")</small>
+                            </div>
+                            <span class="badge @(withdrawal.Status == "PROCESSING" ? "bg-warning" : "bg-secondary")">
+                                @withdrawal.Status
+                            </span>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>

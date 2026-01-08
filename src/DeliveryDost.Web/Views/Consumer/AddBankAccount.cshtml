@@ -1,0 +1,145 @@
+@model DeliveryDost.Web.ViewModels.Consumer.ECBankAccountFormViewModel
+@using DeliveryDost.Web.ViewModels.Consumer
+@{ ViewData["Title"] = "Add Bank Account"; }
+
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="page-title"><i class="bi bi-bank me-2"></i>Add Bank Account</h1>
+            <p class="page-subtitle">Add a new bank account for receiving refunds.</p>
+        </div>
+        <a asp-action="BankAccounts" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Back
+        </a>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body">
+                <form asp-action="AddBankAccount" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <div class="row g-3">
+                        <!-- Bank Name -->
+                        <div class="col-md-6">
+                            <label asp-for="BankName" class="form-label"></label>
+                            <select asp-for="BankName" class="form-select" id="bankSelect" onchange="toggleOtherBank()">
+                                <option value="">Select Bank</option>
+                                @foreach (var bank in ECBankAccountFormViewModel.PopularBanks)
+                                {
+                                    <option value="@bank">@bank</option>
+                                }
+                            </select>
+                            <span asp-validation-for="BankName" class="text-danger"></span>
+                        </div>
+
+                        <!-- Other Bank Name (hidden by default) -->
+                        <div class="col-md-6" id="otherBankDiv" style="display: none;">
+                            <label class="form-label">Bank Name (Other)</label>
+                            <input type="text" class="form-control" id="otherBankInput" placeholder="Enter bank name" />
+                        </div>
+
+                        <!-- IFSC Code -->
+                        <div class="col-md-6">
+                            <label asp-for="IFSCCode" class="form-label"></label>
+                            <input asp-for="IFSCCode" class="form-control text-uppercase" placeholder="e.g., SBIN0001234" maxlength="11" />
+                            <span asp-validation-for="IFSCCode" class="text-danger"></span>
+                            <small class="text-muted">11 character IFSC code</small>
+                        </div>
+
+                        <!-- Account Number -->
+                        <div class="col-md-6">
+                            <label asp-for="AccountNumber" class="form-label"></label>
+                            <input asp-for="AccountNumber" class="form-control" type="password" placeholder="Enter account number" maxlength="20" />
+                            <span asp-validation-for="AccountNumber" class="text-danger"></span>
+                        </div>
+
+                        <!-- Confirm Account Number -->
+                        <div class="col-md-6">
+                            <label asp-for="ConfirmAccountNumber" class="form-label"></label>
+                            <input asp-for="ConfirmAccountNumber" class="form-control" placeholder="Re-enter account number" maxlength="20" />
+                            <span asp-validation-for="ConfirmAccountNumber" class="text-danger"></span>
+                        </div>
+
+                        <!-- Account Holder Name -->
+                        <div class="col-12">
+                            <label asp-for="AccountHolderName" class="form-label"></label>
+                            <input asp-for="AccountHolderName" class="form-control text-uppercase" placeholder="As per bank records" />
+                            <span asp-validation-for="AccountHolderName" class="text-danger"></span>
+                            <small class="text-muted">Enter name exactly as it appears in bank records</small>
+                        </div>
+
+                        <!-- Set as Default -->
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input asp-for="IsDefault" class="form-check-input" />
+                                <label asp-for="IsDefault" class="form-check-label"></label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Security Notice -->
+                    <div class="alert alert-info mt-4">
+                        <div class="d-flex">
+                            <i class="bi bi-shield-check fs-4 me-3"></i>
+                            <div>
+                                <strong>Secure & Encrypted</strong>
+                                <p class="mb-0 small">Your bank details are encrypted and stored securely. We use bank-grade security measures to protect your information.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Terms -->
+                    <div class="form-check mt-3">
+                        <input type="checkbox" class="form-check-input" id="agreeTerms" required />
+                        <label class="form-check-label small text-muted" for="agreeTerms">
+                            I confirm the bank account details are correct and belong to me. I understand that incorrect details may lead to failed refunds.
+                        </label>
+                    </div>
+
+                    <!-- Submit Buttons -->
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg me-1"></i>Add Bank Account
+                        </button>
+                        <a asp-action="BankAccounts" class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function toggleOtherBank() {
+            const select = document.getElementById('bankSelect');
+            const otherDiv = document.getElementById('otherBankDiv');
+            const otherInput = document.getElementById('otherBankInput');
+
+            if (select.value === 'Other') {
+                otherDiv.style.display = 'block';
+                otherInput.addEventListener('input', function () {
+                    select.options[select.selectedIndex].value = this.value || 'Other';
+                });
+            } else {
+                otherDiv.style.display = 'none';
+            }
+        }
+
+        // Auto-uppercase IFSC code
+        document.getElementById('IFSCCode').addEventListener('input', function () {
+            this.value = this.value.toUpperCase();
+        });
+
+        // Auto-uppercase account holder name
+        document.getElementById('AccountHolderName').addEventListener('input', function () {
+            this.value = this.value.toUpperCase();
+        });
+    </script>
+}

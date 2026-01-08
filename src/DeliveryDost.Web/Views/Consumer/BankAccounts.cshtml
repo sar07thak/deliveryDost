@@ -1,0 +1,143 @@
+@model DeliveryDost.Web.ViewModels.Consumer.ECBankAccountsViewModel
+@{ ViewData["Title"] = "Bank Accounts"; }
+
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="page-title"><i class="bi bi-bank me-2"></i>Bank Accounts</h1>
+            <p class="page-subtitle">Manage your bank accounts for refunds.</p>
+        </div>
+        <a asp-action="AddBankAccount" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>Add Account
+        </a>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle me-2"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle me-2"></i>@TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (Model.Accounts.Any())
+{
+    <div class="row g-4">
+        @foreach (var account in Model.Accounts)
+        {
+            <div class="col-md-6">
+                <div class="card h-100 @(account.IsDefault ? "border-primary" : "")">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div class="d-flex align-items-center">
+                                <div class="bg-light rounded-circle p-3 me-3">
+                                    <i class="bi bi-bank2 fs-4 text-primary"></i>
+                                </div>
+                                <div>
+                                    <h5 class="card-title mb-1">
+                                        @account.BankName
+                                        @if (account.IsDefault)
+                                        {
+                                            <span class="badge bg-primary ms-1">Default</span>
+                                        }
+                                    </h5>
+                                    <p class="text-muted mb-0 small font-monospace">@account.AccountNumberMasked</p>
+                                </div>
+                            </div>
+                            <div class="dropdown">
+                                <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="dropdown">
+                                    <i class="bi bi-three-dots-vertical"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    @if (!account.IsDefault)
+                                    {
+                                        <li>
+                                            <form asp-action="SetDefaultBankAccount" asp-route-id="@account.Id" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="dropdown-item">
+                                                    <i class="bi bi-check-circle me-2"></i>Set as Default
+                                                </button>
+                                            </form>
+                                        </li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <form asp-action="DeleteBankAccount" asp-route-id="@account.Id" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="dropdown-item text-danger" onclick="return confirm('Remove this bank account?')">
+                                                    <i class="bi bi-trash me-2"></i>Remove
+                                                </button>
+                                            </form>
+                                        </li>
+                                    }
+                                    @if (account.IsDefault)
+                                    {
+                                        <li>
+                                            <span class="dropdown-item text-muted disabled">
+                                                <i class="bi bi-info-circle me-2"></i>Default account cannot be removed
+                                            </span>
+                                        </li>
+                                    }
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="row text-muted small">
+                            <div class="col-6">
+                                <span class="d-block"><strong>IFSC:</strong> @account.IFSCCode</span>
+                            </div>
+                            <div class="col-6 text-end">
+                                @if (account.IsVerified)
+                                {
+                                    <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Verified</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning text-dark"><i class="bi bi-clock me-1"></i>Pending Verification</span>
+                                }
+                            </div>
+                        </div>
+                        <p class="mt-2 mb-0 text-muted small"><strong>Account Holder:</strong> @account.AccountHolderName</p>
+                        <p class="mt-1 mb-0 text-muted small"><i class="bi bi-calendar me-1"></i>Added: @account.CreatedAt.ToString("dd MMM yyyy")</p>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="card-body">
+            <div class="text-center py-5">
+                <i class="bi bi-bank display-1 text-muted"></i>
+                <h5 class="mt-3">No Bank Accounts</h5>
+                <p class="text-muted">Add a bank account to receive refunds for cancelled deliveries.</p>
+                <a asp-action="AddBankAccount" class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i>Add Your First Bank Account
+                </a>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Info Card -->
+<div class="card mt-4 border-info">
+    <div class="card-body">
+        <h6 class="card-title text-info"><i class="bi bi-info-circle me-2"></i>About Bank Accounts</h6>
+        <ul class="mb-0 small text-muted">
+            <li>Your bank account is used to receive refunds for cancelled orders.</li>
+            <li>Account verification may take 1-2 business days.</li>
+            <li>You can add multiple accounts but only one can be set as default.</li>
+            <li>Ensure account holder name matches your registered name for faster processing.</li>
+        </ul>
+    </div>
+</div>

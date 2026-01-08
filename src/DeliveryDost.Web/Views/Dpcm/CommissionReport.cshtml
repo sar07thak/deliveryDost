@@ -1,0 +1,229 @@
+@model DeliveryDost.Web.ViewModels.Dpcm.DpcmCommissionReportViewModel
+@{
+    ViewData["Title"] = "Commission Report";
+}
+
+<div class="page-header">
+    <h1 class="page-title">Commission Report</h1>
+    <p class="page-subtitle">Track your earnings from delivery partners</p>
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>&#8377;@Model.TotalCommissionEarned.ToString("N0")</h3>
+                <p>Total Earned</p>
+            </div>
+            <div class="stat-icon primary">
+                <i class="bi bi-currency-rupee"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>&#8377;@Model.CommissionThisMonth.ToString("N0")</h3>
+                <p>This Month</p>
+            </div>
+            <div class="stat-icon success">
+                <i class="bi bi-graph-up-arrow"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>&#8377;@Model.CommissionLastMonth.ToString("N0")</h3>
+                <p>Last Month</p>
+            </div>
+            <div class="stat-icon info">
+                <i class="bi bi-calendar-check"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>@Model.CommissionRate%</h3>
+                <p>Commission Rate</p>
+            </div>
+            <div class="stat-icon warning">
+                <i class="bi bi-percent"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Commission Trend Chart -->
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <span>Commission Trend</span>
+            </div>
+            <div class="card-body">
+                <canvas id="commissionTrendChart" height="100"></canvas>
+            </div>
+        </div>
+
+        <!-- Commission by DP -->
+        <div class="card">
+            <div class="card-header">
+                <span>Commission by Delivery Partner</span>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.CommissionByDP.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Delivery Partner</th>
+                                    <th>Phone</th>
+                                    <th class="text-center">Deliveries</th>
+                                    <th class="text-end">Revenue</th>
+                                    <th class="text-end">Commission</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var dp in Model.CommissionByDP)
+                                {
+                                    <tr>
+                                        <td>@dp.DPName</td>
+                                        <td>@dp.DPPhone</td>
+                                        <td class="text-center">@dp.DeliveriesCompleted</td>
+                                        <td class="text-end">&#8377;@dp.DeliveryRevenue.ToString("N0")</td>
+                                        <td class="text-end text-success fw-bold">&#8377;@dp.CommissionEarned.ToString("N2")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot class="table-light">
+                                <tr>
+                                    <th colspan="3">Total</th>
+                                    <th class="text-end">&#8377;@Model.CommissionByDP.Sum(d => d.DeliveryRevenue).ToString("N0")</th>
+                                    <th class="text-end text-success">&#8377;@Model.CommissionByDP.Sum(d => d.CommissionEarned).ToString("N2")</th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-state">
+                        <i class="bi bi-graph-up"></i>
+                        <h5>No commission data</h5>
+                        <p>Commission earnings from your DPs will appear here</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters & Summary -->
+    <div class="col-lg-4">
+        <!-- Date Filter -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <span>Filter by Date</span>
+            </div>
+            <div class="card-body">
+                <form asp-action="CommissionReport" method="get">
+                    <div class="mb-3">
+                        <label class="form-label">From Date</label>
+                        <input type="date" class="form-control" name="fromDate"
+                               value="@Model.FromDate?.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">To Date</label>
+                        <input type="date" class="form-control" name="toDate"
+                               value="@Model.ToDate?.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-filter me-2"></i>Apply Filter
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <span>Commission Breakdown</span>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-3">
+                    <span>Total DPs</span>
+                    <strong>@Model.CommissionByDP.Count</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-3">
+                    <span>Total Deliveries</span>
+                    <strong>@Model.CommissionByDP.Sum(d => d.DeliveriesCompleted)</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-3">
+                    <span>Total Revenue</span>
+                    <strong>&#8377;@Model.CommissionByDP.Sum(d => d.DeliveryRevenue).ToString("N0")</strong>
+                </div>
+                <hr />
+                <div class="d-flex justify-content-between">
+                    <span class="fw-bold">Your Commission</span>
+                    <strong class="text-success fs-5">&#8377;@Model.CommissionByDP.Sum(d => d.CommissionEarned).ToString("N2")</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Export -->
+        <div class="card">
+            <div class="card-header">
+                <span>Export Report</span>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="@Url.Action("ExportCommissionReport", new { format = "excel" })" class="btn btn-outline-success">
+                        <i class="bi bi-file-earmark-excel me-2"></i>Export to Excel
+                    </a>
+                    <a href="@Url.Action("ExportCommissionReport", new { format = "pdf" })" class="btn btn-outline-danger">
+                        <i class="bi bi-file-earmark-pdf me-2"></i>Export to PDF
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        var trendData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlyTrend));
+        var ctx = document.getElementById('commissionTrendChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: trendData.map(d => d.month),
+                datasets: [{
+                    label: 'Commission (INR)',
+                    data: trendData.map(d => d.amount),
+                    backgroundColor: '#22c55e',
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return '\u20B9' + value.toLocaleString();
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+}

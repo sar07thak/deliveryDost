@@ -1,0 +1,127 @@
+@model DeliveryDost.Web.ViewModels.Consumer.SavedAddressesViewModel
+@{ ViewData["Title"] = "Saved Addresses"; }
+
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="page-title"><i class="bi bi-geo-alt me-2"></i>Saved Addresses</h1>
+            <p class="page-subtitle">Manage your delivery addresses for quick checkout</p>
+        </div>
+        <a asp-action="AddAddress" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>Add Address
+        </a>
+    </div>
+</div>
+
+@if (!Model.Addresses.Any())
+{
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <i class="bi bi-geo-alt display-1 text-muted"></i>
+            <h5 class="mt-3">No Saved Addresses</h5>
+            <p class="text-muted">Add your frequently used addresses for faster deliveries</p>
+            <a asp-action="AddAddress" class="btn btn-primary">
+                <i class="bi bi-plus me-1"></i>Add Your First Address
+            </a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        @foreach (var address in Model.Addresses)
+        {
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 @(address.IsDefault ? "border-primary" : "")">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div>
+                                <h5 class="card-title mb-1">
+                                    @if (address.AddressType == "Home")
+                                    {
+                                        <i class="bi bi-house-door text-primary me-2"></i>
+                                    }
+                                    else if (address.AddressType == "Work")
+                                    {
+                                        <i class="bi bi-building text-info me-2"></i>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-geo text-secondary me-2"></i>
+                                    }
+                                    @address.Label
+                                </h5>
+                                @if (address.IsDefault)
+                                {
+                                    <span class="badge bg-primary">Default</span>
+                                }
+                            </div>
+                            <div class="dropdown">
+                                <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="dropdown">
+                                    <i class="bi bi-three-dots-vertical"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li>
+                                        <a class="dropdown-item" asp-action="EditAddress" asp-route-id="@address.Id">
+                                            <i class="bi bi-pencil me-2"></i>Edit
+                                        </a>
+                                    </li>
+                                    @if (!address.IsDefault)
+                                    {
+                                        <li>
+                                            <form asp-action="SetDefaultAddress" asp-route-id="@address.Id" method="post">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="dropdown-item">
+                                                    <i class="bi bi-star me-2"></i>Set as Default
+                                                </button>
+                                            </form>
+                                        </li>
+                                    }
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li>
+                                        <form asp-action="DeleteAddress" asp-route-id="@address.Id" method="post"
+                                              onsubmit="return confirm('Are you sure you want to delete this address?');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="dropdown-item text-danger">
+                                                <i class="bi bi-trash me-2"></i>Delete
+                                            </button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <p class="text-muted mb-2">
+                            <i class="bi bi-pin-map me-1"></i>@address.Address
+                        </p>
+
+                        @if (!string.IsNullOrEmpty(address.Landmark))
+                        {
+                            <p class="text-muted mb-2 small">
+                                <i class="bi bi-signpost me-1"></i>@address.Landmark
+                            </p>
+                        }
+
+                        @if (!string.IsNullOrEmpty(address.ContactName) || !string.IsNullOrEmpty(address.ContactPhone))
+                        {
+                            <hr class="my-2">
+                            <div class="small text-muted">
+                                @if (!string.IsNullOrEmpty(address.ContactName))
+                                {
+                                    <span><i class="bi bi-person me-1"></i>@address.ContactName</span>
+                                }
+                                @if (!string.IsNullOrEmpty(address.ContactPhone))
+                                {
+                                    <span class="ms-3"><i class="bi bi-telephone me-1"></i>@address.ContactPhone</span>
+                                }
+                            </div>
+                        }
+                    </div>
+                    <div class="card-footer bg-transparent border-top-0">
+                        <small class="text-muted">Added @address.CreatedAt.ToString("dd MMM yyyy")</small>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

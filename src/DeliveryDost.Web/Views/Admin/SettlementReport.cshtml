@@ -1,0 +1,245 @@
+@model DeliveryDost.Web.ViewModels.Admin.SettlementReportViewModel
+@{ ViewData["Title"] = "Settlement Report"; }
+
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="page-title"><i class="bi bi-cash-stack me-2"></i>Settlement Report</h1>
+            <p class="page-subtitle">View and manage DP/DPCM payouts and settlements</p>
+        </div>
+        <span class="badge bg-primary fs-6">@Model.TotalCount Settlements</span>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-subtitle mb-1 text-white-50">Gross Amount</h6>
+                        <h3 class="card-title mb-0">@Model.TotalGrossAmount.ToString("C0", new System.Globalization.CultureInfo("en-IN"))</h3>
+                    </div>
+                    <i class="bi bi-currency-rupee" style="font-size: 2rem; opacity: 0.5;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-dark">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-subtitle mb-1">TDS Deducted</h6>
+                        <h3 class="card-title mb-0">@Model.TotalTdsAmount.ToString("C0", new System.Globalization.CultureInfo("en-IN"))</h3>
+                    </div>
+                    <i class="bi bi-file-text" style="font-size: 2rem; opacity: 0.5;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-subtitle mb-1 text-white-50">Net Payout</h6>
+                        <h3 class="card-title mb-0">@Model.TotalNetAmount.ToString("C0", new System.Globalization.CultureInfo("en-IN"))</h3>
+                    </div>
+                    <i class="bi bi-bank" style="font-size: 2rem; opacity: 0.5;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-subtitle mb-1 text-white-50">Pending / Processed</h6>
+                        <h3 class="card-title mb-0">@Model.PendingCount / @Model.ProcessedCount</h3>
+                    </div>
+                    <i class="bi bi-hourglass-split" style="font-size: 2rem; opacity: 0.5;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-2">
+                <label class="form-label">Status</label>
+                <select name="status" class="form-select" onchange="this.form.submit()">
+                    <option value="">All Status</option>
+                    <option value="PENDING" selected="@(Model.StatusFilter == "PENDING")">Pending</option>
+                    <option value="PROCESSING" selected="@(Model.StatusFilter == "PROCESSING")">Processing</option>
+                    <option value="COMPLETED" selected="@(Model.StatusFilter == "COMPLETED")">Completed</option>
+                    <option value="FAILED" selected="@(Model.StatusFilter == "FAILED")">Failed</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Beneficiary Type</label>
+                <select name="beneficiaryType" class="form-select" onchange="this.form.submit()">
+                    <option value="">All Types</option>
+                    <option value="DP" selected="@(Model.BeneficiaryTypeFilter == "DP")">Delivery Partner</option>
+                    <option value="DPCM" selected="@(Model.BeneficiaryTypeFilter == "DPCM")">DPCM</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">From Date</label>
+                <input type="date" name="fromDate" class="form-control" value="@Model.FromDate?.ToString("yyyy-MM-dd")" onchange="this.form.submit()" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">To Date</label>
+                <input type="date" name="toDate" class="form-control" value="@Model.ToDate?.ToString("yyyy-MM-dd")" onchange="this.form.submit()" />
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <a asp-action="SettlementReport" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-circle me-1"></i>Clear Filters
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Settlements Table -->
+<div class="card">
+    <div class="card-body p-0">
+        @if (Model.Settlements.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Settlement #</th>
+                            <th>Beneficiary</th>
+                            <th>Type</th>
+                            <th class="text-end">Gross</th>
+                            <th class="text-end">TDS</th>
+                            <th class="text-end">Net</th>
+                            <th>Bank Details</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var settlement in Model.Settlements)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@settlement.SettlementNumber</strong>
+                                    @if (!string.IsNullOrEmpty(settlement.PayoutReference))
+                                    {
+                                        <br /><small class="text-muted">UTR: @settlement.PayoutReference</small>
+                                    }
+                                </td>
+                                <td>
+                                    <strong>@settlement.BeneficiaryName</strong>
+                                    <br /><small class="text-muted">@settlement.BeneficiaryPhone</small>
+                                </td>
+                                <td>
+                                    <span class="badge @settlement.BeneficiaryBadgeClass">@settlement.BeneficiaryType</span>
+                                    <br /><small class="text-muted">@settlement.ItemCount items</small>
+                                </td>
+                                <td class="text-end">
+                                    <strong>@settlement.GrossAmount.ToString("N0")</strong>
+                                </td>
+                                <td class="text-end">
+                                    <span class="text-warning">-@settlement.TdsAmount.ToString("N0")</span>
+                                </td>
+                                <td class="text-end">
+                                    <strong class="text-success">@settlement.NetAmount.ToString("N0")</strong>
+                                </td>
+                                <td>
+                                    <small>
+                                        @settlement.BankAccountMasked
+                                        <br />IFSC: @settlement.BankIfsc
+                                        <br /><span class="badge bg-secondary">@settlement.PayoutMethod.Replace("_", " ")</span>
+                                    </small>
+                                </td>
+                                <td>
+                                    <span class="badge @settlement.StatusBadgeClass">@settlement.Status</span>
+                                </td>
+                                <td>
+                                    <small>
+                                        Requested: @settlement.RequestedAt.ToString("dd MMM yyyy")
+                                        @if (settlement.ProcessedAt.HasValue)
+                                        {
+                                            <br /><span class="text-success">Processed: @settlement.ProcessedAt.Value.ToString("dd MMM")</span>
+                                        }
+                                    </small>
+                                </td>
+                                <td class="text-end">
+                                    @if (settlement.Status == "PENDING")
+                                    {
+                                        <form asp-action="ProcessSettlement" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="settlementId" value="@settlement.Id" />
+                                            <button type="submit" class="btn btn-sm btn-success" onclick="return confirm('Process this settlement?')">
+                                                <i class="bi bi-check-circle me-1"></i>Process
+                                            </button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-cash-stack text-muted" style="font-size: 3rem;"></i>
+                <p class="text-muted mt-3">No settlements found</p>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Pagination -->
+@if (Model.TotalPages > 1)
+{
+    <nav class="mt-4">
+        <ul class="pagination justify-content-center">
+            @if (Model.CurrentPage > 1)
+            {
+                <li class="page-item">
+                    <a class="page-link" asp-action="SettlementReport"
+                       asp-route-page="@(Model.CurrentPage - 1)"
+                       asp-route-status="@Model.StatusFilter"
+                       asp-route-beneficiaryType="@Model.BeneficiaryTypeFilter"
+                       asp-route-fromDate="@Model.FromDate?.ToString("yyyy-MM-dd")"
+                       asp-route-toDate="@Model.ToDate?.ToString("yyyy-MM-dd")">Previous</a>
+                </li>
+            }
+            @for (int i = 1; i <= Math.Min(Model.TotalPages, 5); i++)
+            {
+                <li class="page-item @(Model.CurrentPage == i ? "active" : "")">
+                    <a class="page-link" asp-action="SettlementReport"
+                       asp-route-page="@i"
+                       asp-route-status="@Model.StatusFilter"
+                       asp-route-beneficiaryType="@Model.BeneficiaryTypeFilter"
+                       asp-route-fromDate="@Model.FromDate?.ToString("yyyy-MM-dd")"
+                       asp-route-toDate="@Model.ToDate?.ToString("yyyy-MM-dd")">@i</a>
+                </li>
+            }
+            @if (Model.CurrentPage < Model.TotalPages)
+            {
+                <li class="page-item">
+                    <a class="page-link" asp-action="SettlementReport"
+                       asp-route-page="@(Model.CurrentPage + 1)"
+                       asp-route-status="@Model.StatusFilter"
+                       asp-route-beneficiaryType="@Model.BeneficiaryTypeFilter"
+                       asp-route-fromDate="@Model.FromDate?.ToString("yyyy-MM-dd")"
+                       asp-route-toDate="@Model.ToDate?.ToString("yyyy-MM-dd")">Next</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}

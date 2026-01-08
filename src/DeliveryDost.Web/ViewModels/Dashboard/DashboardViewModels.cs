@@ -8,13 +8,24 @@ public class DpDashboardViewModel
     public bool IsOnline { get; set; }
     public decimal TodayEarnings { get; set; }
     public decimal WeekEarnings { get; set; }
+    public decimal MonthEarnings { get; set; }
     public decimal WalletBalance { get; set; }
     public int TodayDeliveries { get; set; }
     public int ActiveDeliveries { get; set; }
+    public int AvailableDeliveries { get; set; }
+    public int CompletedToday { get; set; }
     public decimal Rating { get; set; }
     public int TotalDeliveries { get; set; }
+    public int TotalReviews { get; set; }
+    public decimal AcceptanceRate { get; set; }
+    public decimal CompletionRate { get; set; }
     public List<RecentDeliveryItem> RecentDeliveries { get; set; } = new();
     public List<ChartDataPoint> WeeklyEarnings { get; set; } = new();
+    public List<ChartDataPoint> DeliveriesTrend { get; set; } = new();
+
+    // DPCM Info
+    public string? DPCMName { get; set; }
+    public string? DPCMPhone { get; set; }
 
     // Registration Status
     public bool IsRegistered { get; set; }
@@ -97,14 +108,34 @@ public class ConsumerDashboardViewModel
     // Registration Status
     public bool IsRegistered { get; set; }
     public string RegistrationStatus { get; set; } = "NOT_STARTED";
+
+    // Additional EC Metrics
+    public int MonthDeliveries { get; set; }
+    public decimal MonthSpent { get; set; }
+    public int SavedAddresses { get; set; }
+    public List<ChartDataPoint> DeliveriesByMonth { get; set; } = new();
 }
 
 public class BusinessDashboardViewModel : ConsumerDashboardViewModel
 {
-    public int MonthDeliveries { get; set; }
-    public decimal MonthSpent { get; set; }
-    public List<ChartDataPoint> DeliveriesByMonth { get; set; } = new();
+    public new int MonthDeliveries { get; set; }
+    public new decimal MonthSpent { get; set; }
+    public new List<ChartDataPoint> DeliveriesByMonth { get; set; } = new();
     public string? KycStatus { get; set; }
+
+    // Additional Business Metrics
+    public int TodayDeliveries { get; set; }
+    public int PendingDeliveries { get; set; }
+    public decimal AvgDeliveryTime { get; set; } // in minutes
+    public decimal SuccessRate { get; set; }
+    public int SavedPickupLocations { get; set; }
+    public bool HasAPIAccess { get; set; }
+    public string? SubscriptionPlan { get; set; }
+    public DateTime? SubscriptionExpiry { get; set; }
+
+    // Chart Data
+    public List<ChartDataPoint> DeliveriesByStatus { get; set; } = new();
+    public List<ChartDataPoint> SpendingTrend { get; set; } = new();
 }
 
 public class RecentDeliveryItem

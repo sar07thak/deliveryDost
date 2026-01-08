@@ -1,4 +1,4 @@
-@model DeliveryDost.Web.ViewModels.Dpcm.DpcmDashboardViewModel
+@model DeliveryDost.Web.ViewModels.Dpcm.DpcmDashboardExtendedViewModel
 @{
     ViewData["Title"] = "DPCM Dashboard";
 }
@@ -31,7 +31,7 @@
     </div>
 </div>
 
-<!-- Stats -->
+<!-- Stats Row 1: DP Stats -->
 <div class="row g-4 mb-4">
     <div class="col-md-3">
         <div class="stat-card">
@@ -58,6 +58,17 @@
     <div class="col-md-3">
         <div class="stat-card">
             <div class="stat-info">
+                <h3>@Model.OnlineNow</h3>
+                <p>Online Now</p>
+            </div>
+            <div class="stat-icon info">
+                <i class="bi bi-wifi"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-info">
                 <h3>@Model.PendingKYC</h3>
                 <p>Pending KYC</p>
             </div>
@@ -66,6 +77,10 @@
             </div>
         </div>
     </div>
+</div>
+
+<!-- Stats Row 2: Performance & Earnings -->
+<div class="row g-4 mb-4">
     <div class="col-md-3">
         <div class="stat-card">
             <div class="stat-info">
@@ -74,6 +89,63 @@
             </div>
             <div class="stat-icon success">
                 <i class="bi bi-currency-rupee"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>&#8377;@Model.TotalCommission.ToString("N0")</h3>
+                <p>Total Earnings</p>
+            </div>
+            <div class="stat-icon primary">
+                <i class="bi bi-wallet2"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>@Model.TotalDeliveriesThisMonth</h3>
+                <p>Deliveries (Month)</p>
+            </div>
+            <div class="stat-icon info">
+                <i class="bi bi-box-seam"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>@Model.AverageRating.ToString("0.0")</h3>
+                <p>Average Rating</p>
+            </div>
+            <div class="stat-icon warning">
+                <i class="bi bi-star-fill"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <span>Commission Trend (Last 6 Months)</span>
+            </div>
+            <div class="card-body">
+                <canvas id="commissionChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <span>DP Onboarding</span>
+            </div>
+            <div class="card-body">
+                <canvas id="onboardingChart" height="200"></canvas>
             </div>
         </div>
     </div>
@@ -97,7 +169,8 @@
                                     <th>Name</th>
                                     <th>Phone</th>
                                     <th>Status</th>
-                                    <th>Joined</th>
+                                    <th>Online</th>
+                                    <th>Rating</th>
                                     <th>Deliveries</th>
                                 </tr>
                             </thead>
@@ -112,7 +185,20 @@
                                                 @dp.Status
                                             </span>
                                         </td>
-                                        <td>@dp.JoinedAt.ToString("dd MMM")</td>
+                                        <td>
+                                            @if (dp.IsOnline)
+                                            {
+                                                <span class="badge bg-success"><i class="bi bi-circle-fill me-1" style="font-size: 0.5rem;"></i>Online</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-secondary">Offline</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            <i class="bi bi-star-fill text-warning"></i>
+                                            @dp.Rating.ToString("0.0")
+                                        </td>
                                         <td>@dp.DeliveriesCompleted</td>
                                     </tr>
                                 }
@@ -130,6 +216,50 @@
                 }
             </div>
         </div>
+
+        <!-- Top Performers -->
+        @if (Model.TopPerformers.Any())
+        {
+            <div class="card mt-4">
+                <div class="card-header">
+                    <span><i class="bi bi-trophy me-2"></i>Top Performers This Month</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Name</th>
+                                    <th>Deliveries</th>
+                                    <th>Rating</th>
+                                    <th>Earnings</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @{ var rank = 1; }
+                                @foreach (var performer in Model.TopPerformers)
+                                {
+                                    <tr>
+                                        <td>
+                                            @if (rank == 1) { <span class="badge bg-warning"><i class="bi bi-trophy"></i></span> }
+                                            else if (rank == 2) { <span class="badge bg-secondary"><i class="bi bi-award"></i></span> }
+                                            else if (rank == 3) { <span class="badge bg-danger"><i class="bi bi-award"></i></span> }
+                                            else { <span>@rank</span> }
+                                        </td>
+                                        <td>@performer.Name</td>
+                                        <td>@performer.DeliveriesCompleted</td>
+                                        <td><i class="bi bi-star-fill text-warning"></i> @performer.Rating.ToString("0.0")</td>
+                                        <td>&#8377;@performer.Earnings.ToString("N0")</td>
+                                    </tr>
+                                    rank++;
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        }
     </div>
 
     <!-- Quick Actions & Earnings -->
@@ -147,12 +277,41 @@
                     <i class="bi bi-people text-primary me-3"></i>
                     <span>View My DPs</span>
                 </a>
-                <a asp-controller="Wallet" asp-action="Index" class="list-item text-decoration-none">
+                <a asp-action="Wallet" class="list-item text-decoration-none">
                     <i class="bi bi-wallet2 text-primary me-3"></i>
                     <span>Commission Wallet</span>
                 </a>
+                <a asp-action="CommissionReport" class="list-item text-decoration-none">
+                    <i class="bi bi-graph-up text-primary me-3"></i>
+                    <span>Commission Report</span>
+                </a>
+                <a asp-action="Notifications" class="list-item text-decoration-none">
+                    <i class="bi bi-bell text-primary me-3"></i>
+                    <span>Notifications</span>
+                </a>
             </div>
         </div>
+
+        <!-- Pending Actions -->
+        @if (Model.PendingActions.Any())
+        {
+            <div class="card mb-4">
+                <div class="card-header">
+                    <span><i class="bi bi-exclamation-triangle text-warning me-2"></i>Pending Actions</span>
+                </div>
+                <div class="card-body p-0">
+                    @foreach (var action in Model.PendingActions.Take(5))
+                    {
+                        <a href="@action.ActionUrl" class="list-item text-decoration-none">
+                            <div>
+                                <span class="d-block">@action.Description</span>
+                                <small class="text-muted">@action.CreatedAt.ToString("dd MMM HH:mm")</small>
+                            </div>
+                        </a>
+                    }
+                </div>
+            </div>
+        }
 
         <div class="card">
             <div class="card-header">
@@ -161,7 +320,7 @@
             <div class="card-body text-center">
                 <h2 class="mb-2" style="font-size: 2rem; font-weight: 700;">&#8377;@Model.TotalCommission.ToString("N0")</h2>
                 <p class="text-muted mb-3">Lifetime commission earned</p>
-                <a asp-controller="Wallet" asp-action="Index" class="btn btn-primary btn-sm">
+                <a asp-action="Wallet" class="btn btn-primary btn-sm">
                     View Details
                 </a>
             </div>
@@ -194,14 +353,82 @@
     </div>
 </div>
 
-<script>
-    function copyReferralCode() {
-        navigator.clipboard.writeText(document.getElementById('referralCode').textContent);
-        alert('Referral code copied!');
-    }
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        function copyReferralCode() {
+            navigator.clipboard.writeText(document.getElementById('referralCode').textContent);
+            alert('Referral code copied!');
+        }
 
-    function copyShareLink() {
-        navigator.clipboard.writeText(document.getElementById('shareLink').value);
-        alert('Link copied!');
-    }
-</script>
+        function copyShareLink() {
+            navigator.clipboard.writeText(document.getElementById('shareLink').value);
+            alert('Link copied!');
+        }
+
+        // Commission Trend Chart
+        var commissionData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.CommissionTrend));
+        var ctxCommission = document.getElementById('commissionChart').getContext('2d');
+        new Chart(ctxCommission, {
+            type: 'line',
+            data: {
+                labels: commissionData.map(d => d.month),
+                datasets: [{
+                    label: 'Commission (INR)',
+                    data: commissionData.map(d => d.amount),
+                    borderColor: '#4f46e5',
+                    backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return '\u20B9' + value.toLocaleString();
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // DP Onboarding Chart
+        var onboardingData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.OnboardingTrend));
+        var ctxOnboarding = document.getElementById('onboardingChart').getContext('2d');
+        new Chart(ctxOnboarding, {
+            type: 'bar',
+            data: {
+                labels: onboardingData.map(d => d.month),
+                datasets: [
+                    {
+                        label: 'New DPs',
+                        data: onboardingData.map(d => d.newDPs),
+                        backgroundColor: '#22c55e',
+                    },
+                    {
+                        label: 'Active DPs',
+                        data: onboardingData.map(d => d.activeDPs),
+                        backgroundColor: '#4f46e5',
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { position: 'bottom' }
+                },
+                scales: {
+                    y: { beginAtZero: true }
+                }
+            }
+        });
+    </script>
+}

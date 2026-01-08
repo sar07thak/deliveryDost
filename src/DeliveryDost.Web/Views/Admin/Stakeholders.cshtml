@@ -114,6 +114,33 @@
     </div>
 </div>
 
+<!-- Bulk Actions Bar -->
+<div class="card mb-3" id="bulkActionsBar" style="display: none;">
+    <div class="card-body py-2 d-flex justify-content-between align-items-center bg-light">
+        <div>
+            <span id="selectedCount" class="fw-bold">0</span> stakeholders selected
+        </div>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-success btn-sm" onclick="bulkActivate()">
+                <i class="bi bi-check-circle me-1"></i>Activate Selected
+            </button>
+            <button type="button" class="btn btn-warning btn-sm" onclick="bulkDeactivate()">
+                <i class="bi bi-pause-circle me-1"></i>Deactivate Selected
+            </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="clearSelection()">
+                <i class="bi bi-x me-1"></i>Clear Selection
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Export Button -->
+<div class="d-flex justify-content-end mb-3">
+    <a asp-action="ExportStakeholders" asp-route-role="@Model.RoleFilter" asp-route-status="@Model.StatusFilter" asp-route-search="@Model.SearchTerm" class="btn btn-outline-success">
+        <i class="bi bi-file-earmark-excel me-1"></i>Export to Excel
+    </a>
+</div>
+
 <!-- Stakeholders Table -->
 <div class="card">
     <div class="card-body p-0">
@@ -123,6 +150,7 @@
                 <table class="table table-hover mb-0">
                     <thead class="table-light">
                         <tr>
+                            <th width="40"><input type="checkbox" class="form-check-input" id="selectAll" onchange="toggleSelectAll(this)"></th>
                             <th>Stakeholder</th>
                             <th>Role</th>
                             <th>Status</th>
@@ -136,6 +164,7 @@
                         @foreach (var item in Model.Stakeholders)
                         {
                             <tr>
+                                <td><input type="checkbox" class="form-check-input stakeholder-checkbox" value="@item.Id" onchange="updateSelection()"></td>
                                 <td>
                                     <div>
                                         <strong>@item.FullName</strong>
@@ -257,4 +286,89 @@
         .page-title { font-size: 1.75rem; font-weight: 600; margin-bottom: 0.25rem; }
         .page-subtitle { color: #6c757d; margin-bottom: 0; }
     </style>
+}
+
+@section Scripts {
+    <script>
+        function toggleSelectAll(checkbox) {
+            document.querySelectorAll('.stakeholder-checkbox').forEach(cb => {
+                cb.checked = checkbox.checked;
+            });
+            updateSelection();
+        }
+
+        function updateSelection() {
+            const checkboxes = document.querySelectorAll('.stakeholder-checkbox:checked');
+            const count = checkboxes.length;
+            document.getElementById('selectedCount').textContent = count;
+            document.getElementById('bulkActionsBar').style.display = count > 0 ? 'block' : 'none';
+
+            // Update selectAll checkbox state
+            const allCheckboxes = document.querySelectorAll('.stakeholder-checkbox');
+            document.getElementById('selectAll').checked = allCheckboxes.length > 0 && checkboxes.length === allCheckboxes.length;
+        }
+
+        function getSelectedIds() {
+            return Array.from(document.querySelectorAll('.stakeholder-checkbox:checked')).map(cb => cb.value);
+        }
+
+        function clearSelection() {
+            document.querySelectorAll('.stakeholder-checkbox').forEach(cb => cb.checked = false);
+            document.getElementById('selectAll').checked = false;
+            updateSelection();
+        }
+
+        async function bulkActivate() {
+            const ids = getSelectedIds();
+            if (ids.length === 0) return;
+
+            if (!confirm(`Are you sure you want to activate ${ids.length} stakeholder(s)?`)) return;
+
+            try {
+                const response = await fetch('/Admin/BulkActivateStakeholders', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value || ''
+                    },
+                    body: JSON.stringify(ids)
+                });
+
+                if (response.ok) {
+                    location.reload();
+                } else {
+                    alert('Failed to activate stakeholders');
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        async function bulkDeactivate() {
+            const ids = getSelectedIds();
+            if (ids.length === 0) return;
+
+            if (!confirm(`Are you sure you want to deactivate ${ids.length} stakeholder(s)?`)) return;
+
+            try {
+                const response = await fetch('/Admin/BulkDeactivateStakeholders', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value || ''
+                    },
+                    body: JSON.stringify(ids)
+                });
+
+                if (response.ok) {
+                    location.reload();
+                } else {
+                    alert('Failed to deactivate stakeholders');
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+    </script>
+    @Html.AntiForgeryToken()
 }

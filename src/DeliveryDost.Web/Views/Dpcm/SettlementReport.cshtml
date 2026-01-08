@@ -1,0 +1,222 @@
+@model DeliveryDost.Web.ViewModels.Dpcm.DpcmSettlementReportViewModel
+@{
+    ViewData["Title"] = "Settlement Report";
+}
+
+<div class="page-header">
+    <h1 class="page-title">Settlement Report</h1>
+    <p class="page-subtitle">View your payout history and upcoming settlements</p>
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>&#8377;@Model.TotalSettled.ToString("N0")</h3>
+                <p>Total Settled</p>
+            </div>
+            <div class="stat-icon success">
+                <i class="bi bi-check-circle"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>&#8377;@Model.PendingSettlement.ToString("N0")</h3>
+                <p>Pending Settlement</p>
+            </div>
+            <div class="stat-icon warning">
+                <i class="bi bi-hourglass-split"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>&#8377;@Model.NextSettlementAmount.ToString("N0")</h3>
+                <p>Next Settlement</p>
+            </div>
+            <div class="stat-icon primary">
+                <i class="bi bi-calendar-event"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>@(Model.NextSettlementDate?.ToString("dd MMM") ?? "-")</h3>
+                <p>Expected Date</p>
+            </div>
+            <div class="stat-icon info">
+                <i class="bi bi-clock-history"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Settlement History -->
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Settlement History</span>
+                <div class="btn-group btn-group-sm">
+                    <a asp-action="SettlementReport" asp-route-status=""
+                       class="btn @(string.IsNullOrEmpty(Model.Status) ? "btn-primary" : "btn-outline-primary")">All</a>
+                    <a asp-action="SettlementReport" asp-route-status="COMPLETED"
+                       class="btn @(Model.Status == "COMPLETED" ? "btn-primary" : "btn-outline-primary")">Completed</a>
+                    <a asp-action="SettlementReport" asp-route-status="PENDING"
+                       class="btn @(Model.Status == "PENDING" ? "btn-primary" : "btn-outline-primary")">Pending</a>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.Settlements.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Settlement #</th>
+                                    <th>Period</th>
+                                    <th class="text-end">Amount</th>
+                                    <th>Status</th>
+                                    <th>UTR</th>
+                                    <th>Processed</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var settlement in Model.Settlements)
+                                {
+                                    <tr>
+                                        <td>
+                                            <span class="fw-bold">@settlement.SettlementNumber</span>
+                                        </td>
+                                        <td>
+                                            <small>
+                                                @settlement.PeriodStart.ToString("dd MMM") -
+                                                @settlement.PeriodEnd.ToString("dd MMM yyyy")
+                                            </small>
+                                        </td>
+                                        <td class="text-end fw-bold">&#8377;@settlement.Amount.ToString("N2")</td>
+                                        <td>
+                                            @{
+                                                var badgeClass = settlement.Status switch
+                                                {
+                                                    "COMPLETED" => "bg-success",
+                                                    "PROCESSING" => "bg-warning",
+                                                    "PENDING" => "bg-secondary",
+                                                    "FAILED" => "bg-danger",
+                                                    _ => "bg-secondary"
+                                                };
+                                            }
+                                            <span class="badge @badgeClass">@settlement.Status</span>
+                                        </td>
+                                        <td>
+                                            @if (!string.IsNullOrEmpty(settlement.UTR))
+                                            {
+                                                <small class="text-muted">@settlement.UTR</small>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">-</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (settlement.ProcessedAt.HasValue)
+                                            {
+                                                <small>@settlement.ProcessedAt.Value.ToString("dd MMM yyyy")</small>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">-</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-state">
+                        <i class="bi bi-bank"></i>
+                        <h5>No settlements yet</h5>
+                        <p>Your settlement history will appear here</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters & Info -->
+    <div class="col-lg-4">
+        <!-- Date Filter -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <span>Filter by Date</span>
+            </div>
+            <div class="card-body">
+                <form asp-action="SettlementReport" method="get">
+                    <input type="hidden" name="status" value="@Model.Status" />
+                    <div class="mb-3">
+                        <label class="form-label">From Date</label>
+                        <input type="date" class="form-control" name="fromDate"
+                               value="@Model.FromDate?.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">To Date</label>
+                        <input type="date" class="form-control" name="toDate"
+                               value="@Model.ToDate?.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-filter me-2"></i>Apply Filter
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Settlement Info -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <span><i class="bi bi-info-circle me-2"></i>Settlement Info</span>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li class="mb-2">
+                        <i class="bi bi-calendar-week text-primary me-2"></i>
+                        Settlements are processed weekly
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-clock text-primary me-2"></i>
+                        Processing takes 2-3 business days
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-bank text-primary me-2"></i>
+                        Direct transfer to registered bank
+                    </li>
+                    <li>
+                        <i class="bi bi-currency-rupee text-primary me-2"></i>
+                        Minimum settlement: &#8377;100
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Export -->
+        <div class="card">
+            <div class="card-header">
+                <span>Export Report</span>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="@Url.Action("ExportSettlementReport", new { format = "excel" })" class="btn btn-outline-success">
+                        <i class="bi bi-file-earmark-excel me-2"></i>Export to Excel
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,152 @@
+@model DeliveryDost.Web.ViewModels.Dpcm.DpcmNotificationsViewModel
+@{
+    ViewData["Title"] = "Notifications";
+}
+
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="page-title">Notifications</h1>
+            <p class="page-subtitle">Stay updated with your network activities</p>
+        </div>
+        @if (Model.UnreadCount > 0)
+        {
+            <form asp-action="MarkAllNotificationsRead" method="post">
+                <button type="submit" class="btn btn-outline-primary">
+                    <i class="bi bi-check-all me-2"></i>Mark All as Read
+                </button>
+            </form>
+        }
+    </div>
+</div>
+
+<!-- Stats -->
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>@Model.TotalCount</h3>
+                <p>Total Notifications</p>
+            </div>
+            <div class="stat-icon primary">
+                <i class="bi bi-bell"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>@Model.UnreadCount</h3>
+                <p>Unread</p>
+            </div>
+            <div class="stat-icon warning">
+                <i class="bi bi-bell-fill"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>@(Model.TotalCount - Model.UnreadCount)</h3>
+                <p>Read</p>
+            </div>
+            <div class="stat-icon success">
+                <i class="bi bi-check-circle"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Notifications List -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>All Notifications</span>
+        <div class="btn-group btn-group-sm">
+            <a asp-action="Notifications" asp-route-filter="all" class="btn btn-outline-primary active">All</a>
+            <a asp-action="Notifications" asp-route-filter="unread" class="btn btn-outline-primary">Unread</a>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Notifications.Any())
+        {
+            <div class="list-group list-group-flush">
+                @foreach (var notification in Model.Notifications)
+                {
+                    var iconClass = notification.Type switch
+                    {
+                        "SUCCESS" => "bi-check-circle-fill text-success",
+                        "WARNING" => "bi-exclamation-triangle-fill text-warning",
+                        "ALERT" => "bi-exclamation-circle-fill text-danger",
+                        _ => "bi-info-circle-fill text-primary"
+                    };
+
+                    <div class="list-group-item @(!notification.IsRead ? "bg-light" : "")">
+                        <div class="d-flex align-items-start">
+                            <div class="me-3 fs-4">
+                                <i class="bi @iconClass"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <h6 class="mb-1 @(!notification.IsRead ? "fw-bold" : "")">
+                                        @notification.Title
+                                        @if (!notification.IsRead)
+                                        {
+                                            <span class="badge bg-primary ms-2">New</span>
+                                        }
+                                    </h6>
+                                    <small class="text-muted">@notification.CreatedAt.ToString("dd MMM, HH:mm")</small>
+                                </div>
+                                <p class="mb-2 text-muted">@notification.Message</p>
+                                <div class="d-flex gap-2">
+                                    @if (!string.IsNullOrEmpty(notification.ActionUrl))
+                                    {
+                                        <a href="@notification.ActionUrl" class="btn btn-sm btn-outline-primary">
+                                            View Details
+                                        </a>
+                                    }
+                                    @if (!notification.IsRead)
+                                    {
+                                        <form asp-action="MarkNotificationRead" asp-route-id="@notification.Id" method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                                Mark as Read
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <!-- Pagination -->
+            @if (Model.TotalPages > 1)
+            {
+                <nav class="p-3">
+                    <ul class="pagination justify-content-center mb-0">
+                        <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                            <a class="page-link" asp-action="Notifications" asp-route-page="@(Model.Page - 1)">Previous</a>
+                        </li>
+                        @for (int i = 1; i <= Model.TotalPages; i++)
+                        {
+                            <li class="page-item @(i == Model.Page ? "active" : "")">
+                                <a class="page-link" asp-action="Notifications" asp-route-page="@i">@i</a>
+                            </li>
+                        }
+                        <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                            <a class="page-link" asp-action="Notifications" asp-route-page="@(Model.Page + 1)">Next</a>
+                        </li>
+                    </ul>
+                </nav>
+            }
+        }
+        else
+        {
+            <div class="empty-state">
+                <i class="bi bi-bell-slash"></i>
+                <h5>No notifications</h5>
+                <p>You're all caught up! New notifications will appear here.</p>
+            </div>
+        }
+    </div>
+</div>

@@ -13,9 +13,14 @@
                 Delivery #@Model.DeliveryId.ToString().Substring(0, 8).ToUpper()
             </p>
         </div>
-        <a asp-action="Details" asp-route-id="@Model.DeliveryId" class="btn btn-outline-secondary">
-            <i class="bi bi-info-circle me-1"></i>Details
-        </a>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-success" onclick="shareTracking()">
+                <i class="bi bi-share me-1"></i>Share
+            </button>
+            <a asp-action="Details" asp-route-id="@Model.DeliveryId" class="btn btn-outline-secondary">
+                <i class="bi bi-info-circle me-1"></i>Details
+            </a>
+        </div>
     </div>
 </div>
 
@@ -322,5 +327,33 @@
                 setInterval(updateLocation, @(Model.RefreshIntervalSeconds * 1000));
             }
         });
+
+        // Share tracking link
+        function shareTracking() {
+            const trackingUrl = window.location.href;
+            const shareText = 'Track my delivery: ' + trackingUrl;
+
+            if (navigator.share) {
+                navigator.share({
+                    title: 'DeliveryDost - Track Delivery',
+                    text: 'Track my delivery in real-time',
+                    url: trackingUrl
+                }).catch(console.error);
+            } else if (navigator.clipboard) {
+                navigator.clipboard.writeText(trackingUrl).then(() => {
+                    showToast('Tracking link copied to clipboard!', 'success');
+                });
+            } else {
+                prompt('Copy this tracking link:', trackingUrl);
+            }
+        }
+
+        function showToast(message, type) {
+            const toast = document.createElement('div');
+            toast.className = 'position-fixed bottom-0 end-0 p-3';
+            toast.innerHTML = `<div class="toast show bg-${type} text-white"><div class="toast-body"><i class="bi bi-check-circle me-2"></i>${message}</div></div>`;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
     </script>
 }

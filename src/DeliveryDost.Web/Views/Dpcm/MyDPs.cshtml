@@ -72,10 +72,56 @@
     </div>
 </div>
 
+<!-- Search and Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">Search</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" class="form-control" id="searchInput" placeholder="Search by name or phone..." onkeyup="filterDPs()">
+                </div>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Status</label>
+                <select class="form-select" id="statusFilter" onchange="filterDPs()">
+                    <option value="">All Status</option>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">KYC Status</label>
+                <select class="form-select" id="kycFilter" onchange="filterDPs()">
+                    <option value="">All KYC</option>
+                    <option value="APPROVED">Approved</option>
+                    <option value="PENDING">Pending</option>
+                    <option value="REJECTED">Rejected</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Online Status</label>
+                <select class="form-select" id="onlineFilter" onchange="filterDPs()">
+                    <option value="">All</option>
+                    <option value="online">Online</option>
+                    <option value="offline">Offline</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="button" class="btn btn-outline-secondary w-100" onclick="clearFilters()">
+                    <i class="bi bi-x-circle me-1"></i>Clear
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- DPs List -->
 <div class="card">
-    <div class="card-header">
-        <i class="bi bi-list-ul me-2"></i>Delivery Partners
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-list-ul me-2"></i>Delivery Partners</span>
+        <small class="text-muted" id="filteredCount">Showing @Model.Count of @Model.Count</small>
     </div>
     <div class="card-body p-0">
         @if (Model.Any())
@@ -96,7 +142,7 @@
                     <tbody>
                         @foreach (var dp in Model)
                         {
-                            <tr>
+                            <tr class="dp-row" data-name="@dp.Name.ToLower()" data-phone="@dp.Phone.ToLower()" data-status="@(dp.IsActive ? "active" : "inactive")" data-kyc="@dp.KycStatus" data-online="@(dp.IsOnline ? "online" : "offline")">
                                 <td>
                                     <div class="d-flex align-items-center">
                                         <div class="avatar-sm bg-warning rounded-circle d-flex align-items-center justify-content-center me-2" style="width: 40px; height: 40px;">
@@ -179,6 +225,8 @@
 
 @section Scripts {
     <script>
+        const totalDPs = @Model.Count;
+
         function copyReferralCode() {
             var input = document.getElementById('referralCode');
             input.select();
@@ -191,6 +239,59 @@
             toast.innerHTML = '<div class="toast show bg-success text-white"><div class="toast-body"><i class="bi bi-check-circle me-2"></i>Referral code copied!</div></div>';
             document.body.appendChild(toast);
             setTimeout(() => toast.remove(), 3000);
+        }
+
+        function filterDPs() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+            const kycFilter = document.getElementById('kycFilter').value;
+            const onlineFilter = document.getElementById('onlineFilter').value;
+
+            const rows = document.querySelectorAll('.dp-row');
+            let visibleCount = 0;
+
+            rows.forEach(row => {
+                const name = row.dataset.name;
+                const phone = row.dataset.phone;
+                const status = row.dataset.status;
+                const kyc = row.dataset.kyc;
+                const online = row.dataset.online;
+
+                let show = true;
+
+                // Search filter
+                if (searchTerm && !name.includes(searchTerm) && !phone.includes(searchTerm)) {
+                    show = false;
+                }
+
+                // Status filter
+                if (statusFilter && status !== statusFilter) {
+                    show = false;
+                }
+
+                // KYC filter
+                if (kycFilter && kyc !== kycFilter) {
+                    show = false;
+                }
+
+                // Online filter
+                if (onlineFilter && online !== onlineFilter) {
+                    show = false;
+                }
+
+                row.style.display = show ? '' : 'none';
+                if (show) visibleCount++;
+            });
+
+            document.getElementById('filteredCount').textContent = `Showing ${visibleCount} of ${totalDPs}`;
+        }
+
+        function clearFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('statusFilter').value = '';
+            document.getElementById('kycFilter').value = '';
+            document.getElementById('onlineFilter').value = '';
+            filterDPs();
         }
     </script>
 }

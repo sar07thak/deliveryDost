@@ -1,0 +1,90 @@
+@model DeliveryDost.Web.ViewModels.Consumer.SavedAddressFormViewModel
+@{ ViewData["Title"] = "Add New Address"; }
+
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="page-title"><i class="bi bi-plus-circle me-2"></i>Add New Address</h1>
+            <p class="page-subtitle">Save a new delivery address</p>
+        </div>
+        <a asp-action="SavedAddresses" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Back
+        </a>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body">
+                <form asp-action="AddAddress" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="Label" class="form-label"></label>
+                            <input asp-for="Label" class="form-control" placeholder="e.g., Home, Office, Mom's Place" />
+                            <span asp-validation-for="Label" class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="AddressType" class="form-label"></label>
+                            <select asp-for="AddressType" class="form-select">
+                                <option value="Home">Home</option>
+                                <option value="Work">Work</option>
+                                <option value="Other">Other</option>
+                            </select>
+                            <span asp-validation-for="AddressType" class="text-danger"></span>
+                        </div>
+
+                        <div class="col-12">
+                            <label asp-for="Address" class="form-label"></label>
+                            <textarea asp-for="Address" class="form-control" rows="3" placeholder="Enter complete address with pin code"></textarea>
+                            <span asp-validation-for="Address" class="text-danger"></span>
+                        </div>
+
+                        <div class="col-12">
+                            <label asp-for="Landmark" class="form-label"></label>
+                            <input asp-for="Landmark" class="form-control" placeholder="e.g., Near Metro Station, Opposite Park" />
+                            <span asp-validation-for="Landmark" class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="ContactName" class="form-label"></label>
+                            <input asp-for="ContactName" class="form-control" placeholder="Contact person at this address" />
+                            <span asp-validation-for="ContactName" class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="ContactPhone" class="form-label"></label>
+                            <input asp-for="ContactPhone" class="form-control" placeholder="10-digit mobile number" />
+                            <span asp-validation-for="ContactPhone" class="text-danger"></span>
+                        </div>
+
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input asp-for="IsDefault" class="form-check-input" />
+                                <label asp-for="IsDefault" class="form-check-label">
+                                    Set as my default delivery address
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg me-1"></i>Save Address
+                        </button>
+                        <a asp-action="SavedAddresses" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

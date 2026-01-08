@@ -39,7 +39,13 @@
                     <div class="col-md-4 mb-2"><a asp-controller="Admin" asp-action="Complaints" class="btn btn-outline-danger w-100"><i class="bi bi-exclamation-circle me-1"></i>Complaints</a></div>
                     <div class="col-md-4 mb-2"><a asp-controller="Complaint" asp-action="InspectorDashboard" class="btn btn-outline-info w-100"><i class="bi bi-shield-check me-1"></i>Inspector</a></div>
                     <div class="col-md-4 mb-2"><a asp-controller="Wallet" asp-action="Settlements" class="btn btn-outline-success w-100"><i class="bi bi-bank me-1"></i>Settlements</a></div>
-                    <div class="col-md-4 mb-2"><a href="#" class="btn btn-outline-secondary w-100"><i class="bi bi-gear me-1"></i>Settings</a></div>
+                    <div class="col-md-4 mb-2">
+                        <form asp-controller="Admin" asp-action="SeedDeliveries" method="post" class="d-inline w-100">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="count" value="8" />
+                            <button type="submit" class="btn btn-outline-secondary w-100"><i class="bi bi-database-add me-1"></i>Seed Data</button>
+                        </form>
+                    </div>
                 </div>
             </div>
         </div>

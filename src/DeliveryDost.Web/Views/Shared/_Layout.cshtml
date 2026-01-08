@@ -29,17 +29,22 @@
                 {
                     <li class="nav-section">Deliveries</li>
                     <li class="nav-item">
-                        <a asp-controller="Delivery" asp-action="Available" class="nav-link">
+                        <a asp-controller="Delivery" asp-action="MyDeliveries" class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "MyDeliveries" ? "active" : "")">
+                            <i class="bi bi-list-task"></i> My Deliveries
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-controller="Delivery" asp-action="Available" class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Available" ? "active" : "")">
                             <i class="bi bi-box-seam"></i> Available
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a asp-controller="Delivery" asp-action="Active" class="nav-link">
+                        <a asp-controller="Delivery" asp-action="Active" class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Active" ? "active" : "")">
                             <i class="bi bi-bicycle"></i> Active
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a asp-controller="Delivery" asp-action="History" class="nav-link">
+                        <a asp-controller="Delivery" asp-action="History" class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "History" ? "active" : "")">
                             <i class="bi bi-clock-history"></i> History
                         </a>
                     </li>
@@ -63,6 +68,46 @@
                     <li class="nav-item">
                         <a asp-controller="Delivery" asp-action="Index" class="nav-link">
                             <i class="bi bi-list-ul"></i> My Deliveries
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-controller="Delivery" asp-action="BulkCreate" class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "BulkCreate" ? "active" : "")">
+                            <i class="bi bi-upload"></i> Bulk Upload
+                        </a>
+                    </li>
+                }
+
+                @if (User.IsInRole("EC"))
+                {
+                    <li class="nav-section">Settings</li>
+                    <li class="nav-item">
+                        <a asp-controller="Consumer" asp-action="SavedAddresses" class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "SavedAddresses" ? "active" : "")">
+                            <i class="bi bi-geo-alt"></i> Saved Addresses
+                        </a>
+                    </li>
+                }
+
+                @if (User.IsInRole("BC") || User.IsInRole("DBC"))
+                {
+                    <li class="nav-section">Settings</li>
+                    <li class="nav-item">
+                        <a asp-controller="Business" asp-action="PickupLocations" class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "PickupLocations" ? "active" : "")">
+                            <i class="bi bi-geo-alt"></i> Pickup Locations
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-controller="Business" asp-action="BankAccounts" class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "BankAccounts" ? "active" : "")">
+                            <i class="bi bi-bank"></i> Bank Accounts
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-controller="Business" asp-action="Subscription" class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Subscription" ? "active" : "")">
+                            <i class="bi bi-star"></i> Subscription
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-controller="Business" asp-action="ApiSettings" class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "ApiSettings" ? "active" : "")">
+                            <i class="bi bi-code-slash"></i> API Integration
                         </a>
                     </li>
                 }
@@ -107,28 +152,78 @@
                     </li>
                 }
 
-                @if (User.IsInRole("DPCM") || User.IsInRole("Admin"))
+                @if (User.IsInRole("DPCM"))
                 {
                     <li class="nav-section">Management</li>
                     <li class="nav-item">
-                        <a asp-controller="Admin" asp-action="Users" class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Users" ? "active" : "")">
-                            <i class="bi bi-people"></i> Users
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a asp-controller="Admin" asp-action="KycRequests" class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "KycRequests" ? "active" : "")">
-                            <i class="bi bi-file-earmark-check"></i> KYC Requests
-                        </a>
-                    </li>
-                    <li class="nav-item">
                         <a asp-controller="Admin" asp-action="Complaints" class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Complaints" ? "active" : "")">
                             <i class="bi bi-exclamation-circle"></i> Complaints
+                        </a>
+                    </li>
+
+                    <li class="nav-section">Financial</li>
+                    <li class="nav-item">
+                        <a asp-controller="Dpcm" asp-action="Wallet" class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Wallet" ? "active" : "")">
+                            <i class="bi bi-wallet2"></i> My Wallet
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-controller="Dpcm" asp-action="CommissionReport" class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "CommissionReport" ? "active" : "")">
+                            <i class="bi bi-percent"></i> Commission
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-controller="Dpcm" asp-action="SettlementReport" class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "SettlementReport" ? "active" : "")">
+                            <i class="bi bi-cash-stack"></i> Settlements
+                        </a>
+                    </li>
+
+                    <li class="nav-section">Communication</li>
+                    <li class="nav-item">
+                        <a asp-controller="Dpcm" asp-action="Notifications" class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Notifications" ? "active" : "")">
+                            <i class="bi bi-bell"></i> Notifications
                         </a>
                     </li>
                 }
 
                 @if (User.IsInRole("Admin"))
                 {
+                    <li class="nav-section">Management</li>
+                    <li class="nav-item">
+                        <a asp-controller="Admin" asp-action="Complaints" class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Complaints" ? "active" : "")">
+                            <i class="bi bi-exclamation-circle"></i> Complaints
+                        </a>
+                    </li>
+
+                    <li class="nav-section">Financial</li>
+                    <li class="nav-item">
+                        <a asp-controller="Admin" asp-action="WalletReport" class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "WalletReport" ? "active" : "")">
+                            <i class="bi bi-wallet2"></i> Wallets
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-controller="Admin" asp-action="PaymentReport" class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "PaymentReport" ? "active" : "")">
+                            <i class="bi bi-credit-card"></i> Payments
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-controller="Admin" asp-action="SettlementReport" class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "SettlementReport" ? "active" : "")">
+                            <i class="bi bi-cash-stack"></i> Settlements
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-controller="Admin" asp-action="RevenueDashboard" class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "RevenueDashboard" ? "active" : "")">
+                            <i class="bi bi-graph-up-arrow"></i> Revenue
+                        </a>
+                    </li>
+
+                    <li class="nav-section">Communication</li>
+                    <li class="nav-item">
+                        <a asp-controller="Admin" asp-action="Notifications" class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Notifications" ? "active" : "")">
+                            <i class="bi bi-bell"></i> Notifications
+                        </a>
+                    </li>
+
                     <li class="nav-section">Reports</li>
                     <li class="nav-item">
                         <a asp-controller="Admin" asp-action="EndConsumerReport" class="nav-link">
@@ -152,17 +247,20 @@
                     </li>
                 }
 
-                <li class="nav-section">Account</li>
-                <li class="nav-item">
-                    <a asp-controller="Wallet" asp-action="Index" class="nav-link">
-                        <i class="bi bi-wallet2"></i> Wallet
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a asp-controller="Account" asp-action="Profile" class="nav-link">
-                        <i class="bi bi-person"></i> Profile
-                    </a>
-                </li>
+                @if (!User.IsInRole("Admin"))
+                {
+                    <li class="nav-section">Account</li>
+                    <li class="nav-item">
+                        <a asp-controller="Wallet" asp-action="Index" class="nav-link">
+                            <i class="bi bi-wallet2"></i> Wallet
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-controller="Account" asp-action="Profile" class="nav-link">
+                            <i class="bi bi-person"></i> Profile
+                        </a>
+                    </li>
+                }
             </ul>
         </aside>
 
@@ -183,9 +281,12 @@
                             <i class="bi bi-person-circle"></i>
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end">
-                            <li><a class="dropdown-item" asp-controller="Account" asp-action="Profile"><i class="bi bi-person me-2"></i>Profile</a></li>
-                            <li><a class="dropdown-item" asp-controller="Wallet" asp-action="Index"><i class="bi bi-wallet2 me-2"></i>Wallet</a></li>
-                            <li><hr class="dropdown-divider"></li>
+                            @if (!User.IsInRole("Admin"))
+                            {
+                                <li><a class="dropdown-item" asp-controller="Account" asp-action="Profile"><i class="bi bi-person me-2"></i>Profile</a></li>
+                                <li><a class="dropdown-item" asp-controller="Wallet" asp-action="Index"><i class="bi bi-wallet2 me-2"></i>Wallet</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                            }
                             <li>
                                 <form asp-controller="Account" asp-action="Logout" method="post">
                                     @Html.AntiForgeryToken()

@@ -850,7 +850,7 @@ public class DeliveryController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "DP")]
-    public async Task<IActionResult> ToggleAvailability(bool goOnline)
+    public async Task<IActionResult> ToggleAvailability(bool goOnline, string? returnUrl = null)
     {
         var dpId = GetUserId();
 
@@ -871,7 +871,173 @@ public class DeliveryController : Controller
             TempData["Error"] = "Failed to update availability";
         }
 
+        // Return to returnUrl if provided, otherwise default to Available
+        if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+        {
+            return Redirect(returnUrl);
+        }
         return RedirectToAction("Available");
+    }
+
+    /// <summary>
+    /// Unified My Deliveries page for DP with tabs (Available, Active, History)
+    /// </summary>
+    [HttpGet]
+    [Authorize(Roles = "DP")]
+    public async Task<IActionResult> MyDeliveries(string tab = "available")
+    {
+        var dpId = GetUserId();
+
+        try
+        {
+            // Get availability status
+            var availability = await _matchingService.GetDPAvailabilityAsync(dpId);
+            var isOnline = availability?.Status == "ONLINE";
+
+            // Get available deliveries (pending for this DP)
+            var pendingDeliveries = await _deliveryService.GetPendingDeliveriesForDPAsync(dpId);
+            var availableItems = pendingDeliveries.Deliveries.Select(d => new AvailableDeliveryItemViewModel
+            {
+                Id = d.Id,
+                PickupAddress = d.PickupAddress,
+                DropAddress = d.DropAddress,
+                DistanceKm = d.DistanceKm ?? 0,
+                EstimatedPrice = d.EstimatedPrice ?? 0,
+                Priority = d.Priority,
+                CreatedAt = d.CreatedAt,
+                MinutesRemaining = 5
+            }).ToList();
+
+            // Get active deliveries (accepted/in-transit by this DP)
+            var activeRequest = new DeliveryListRequest { PageSize = 50 };
+            var activeResponse = await _deliveryService.GetDeliveriesAsync(null, dpId, activeRequest);
+            var activeStatuses = new[] { "ACCEPTED", "PICKED_UP", "IN_TRANSIT" };
+            var activeItems = activeResponse.Deliveries
+                .Where(d => activeStatuses.Contains(d.Status))
+                .Select(d => new ActiveDeliveryItemViewModel
+                {
+                    Id = d.Id,
+                    Status = d.Status,
+                    PickupAddress = d.PickupAddress,
+                    DropAddress = d.DropAddress,
+                    DistanceKm = d.DistanceKm ?? 0,
+                    EstimatedEarning = d.EstimatedPrice ?? 0,
+                    CreatedAt = d.CreatedAt
+                    // NextAction is a computed property based on Status
+                }).ToList();
+
+            // Get completed deliveries (history)
+            var historyRequest = new DeliveryListRequest { Status = "DELIVERED", PageSize = 50 };
+            var historyResponse = await _deliveryService.GetDeliveriesAsync(null, dpId, historyRequest);
+            var historyItems = historyResponse.Deliveries.Select(d => new DeliveryHistoryItemViewModel
+            {
+                Id = d.Id,
+                Status = d.Status,
+                PickupAddress = d.PickupAddress,
+                DropAddress = d.DropAddress,
+                DistanceKm = d.DistanceKm ?? 0,
+                Earned = d.EstimatedPrice ?? 0,
+                CompletedAt = d.CreatedAt, // Use CreatedAt as CompletedAt approximation
+                Rating = 5 // Placeholder
+            }).ToList();
+
+            var model = new DPMyDeliveriesViewModel
+            {
+                ActiveTab = tab,
+                IsOnline = isOnline,
+                Availability = new DPAvailabilityViewModel
+                {
+                    IsOnline = isOnline,
+                    Status = availability?.Status ?? "OFFLINE",
+                    ActiveDeliveries = activeItems.Count
+                },
+                AvailableDeliveries = availableItems,
+                ActiveDeliveries = activeItems,
+                CompletedDeliveries = historyItems
+            };
+
+            ViewData["Title"] = "My Deliveries";
+            return View(model);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error loading my deliveries for DP {DPId}", dpId);
+            TempData["Error"] = "Failed to load deliveries";
+            return RedirectToAction("Index", "Dashboard");
+        }
+    }
+
+    /// <summary>
+    /// Place a bid on an available delivery with min/max validation
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "DP")]
+    public async Task<IActionResult> PlaceBid(PlaceBidViewModel model)
+    {
+        var dpId = GetUserId();
+
+        try
+        {
+            // Check ModelState which includes IValidatableObject validation for min/max
+            if (!ModelState.IsValid)
+            {
+                // Extract first validation error for user-friendly message
+                var errorMessage = ModelState.Values
+                    .SelectMany(v => v.Errors)
+                    .Select(e => e.ErrorMessage)
+                    .FirstOrDefault() ?? "Invalid bid details";
+
+                TempData["Error"] = errorMessage;
+                return RedirectToAction("MyDeliveries", new { tab = "available" });
+            }
+
+            // Additional server-side validation: Fetch delivery to verify min/max bid
+            var delivery = await _deliveryService.GetDeliveryAsync(model.DeliveryId);
+            if (delivery == null)
+            {
+                TempData["Error"] = "Delivery not found";
+                return RedirectToAction("MyDeliveries", new { tab = "available" });
+            }
+
+            // Calculate min/max bid based on estimated price (80% to 100%)
+            var estimatedPrice = delivery.Pricing?.EstimatedPrice ?? 100m;
+            var minBid = Math.Round(estimatedPrice * 0.8m, 0);
+            var maxBid = estimatedPrice;
+
+            if (model.BidAmount < minBid)
+            {
+                TempData["Error"] = $"Bid amount ₹{model.BidAmount:N0} is below minimum of ₹{minBid:N0}";
+                return RedirectToAction("MyDeliveries", new { tab = "available" });
+            }
+
+            if (model.BidAmount > maxBid)
+            {
+                TempData["Error"] = $"Bid amount ₹{model.BidAmount:N0} exceeds maximum of ₹{maxBid:N0}";
+                return RedirectToAction("MyDeliveries", new { tab = "available" });
+            }
+
+            // For now, placing a bid is similar to accepting the delivery
+            // In a full implementation, this would create a bid record
+            var response = await _matchingService.AcceptDeliveryAsync(model.DeliveryId, dpId);
+
+            if (response.IsSuccess)
+            {
+                TempData["Success"] = $"Bid of ₹{model.BidAmount:N0} placed successfully! Navigate to pickup location.";
+                return RedirectToAction("CurrentDelivery", new { id = model.DeliveryId });
+            }
+            else
+            {
+                TempData["Error"] = !string.IsNullOrEmpty(response.Message) ? response.Message : "Failed to place bid";
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error placing bid on delivery {DeliveryId} by DP {DPId}", model.DeliveryId, dpId);
+            TempData["Error"] = "Failed to place bid. Please try again.";
+        }
+
+        return RedirectToAction("MyDeliveries", new { tab = "available" });
     }
 
     #endregion

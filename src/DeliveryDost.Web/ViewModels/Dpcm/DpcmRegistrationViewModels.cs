@@ -192,3 +192,193 @@ public class PendingActionItem
     public string ActionUrl { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
 }
+
+/// <summary>
+/// Extended DPCM Dashboard with Charts
+/// </summary>
+public class DpcmDashboardExtendedViewModel : DpcmDashboardViewModel
+{
+    // Chart Data
+    public List<DPOnboardingTrendItem> OnboardingTrend { get; set; } = new();
+    public List<DeliveryPerformanceItem> DeliveryPerformance { get; set; } = new();
+    public List<CommissionTrendItem> CommissionTrend { get; set; } = new();
+
+    // Performance Metrics
+    public decimal AverageRating { get; set; }
+    public int TotalDeliveriesThisMonth { get; set; }
+    public int OnlineNow { get; set; }
+
+    // Top Performers
+    public List<TopPerformerItem> TopPerformers { get; set; } = new();
+}
+
+public class DPOnboardingTrendItem
+{
+    public string Month { get; set; } = string.Empty;
+    public int NewDPs { get; set; }
+    public int ActiveDPs { get; set; }
+}
+
+public class DeliveryPerformanceItem
+{
+    public string Date { get; set; } = string.Empty;
+    public int Completed { get; set; }
+    public int Cancelled { get; set; }
+}
+
+public class CommissionTrendItem
+{
+    public string Month { get; set; } = string.Empty;
+    public decimal Amount { get; set; }
+}
+
+public class TopPerformerItem
+{
+    public Guid DPId { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public int DeliveriesCompleted { get; set; }
+    public decimal Rating { get; set; }
+    public decimal Earnings { get; set; }
+}
+
+/// <summary>
+/// DPCM Commission Report ViewModel
+/// </summary>
+public class DpcmCommissionReportViewModel
+{
+    public Guid DPCMId { get; set; }
+    public string DPCMName { get; set; } = string.Empty;
+
+    // Summary
+    public decimal TotalCommissionEarned { get; set; }
+    public decimal CommissionThisMonth { get; set; }
+    public decimal CommissionLastMonth { get; set; }
+    public decimal PendingSettlement { get; set; }
+    public decimal CommissionRate { get; set; } // Percentage
+
+    // Commission Breakdown by DP
+    public List<DPCommissionItem> CommissionByDP { get; set; } = new();
+
+    // Monthly Trend
+    public List<CommissionTrendItem> MonthlyTrend { get; set; } = new();
+
+    // Filters
+    public DateTime? FromDate { get; set; }
+    public DateTime? ToDate { get; set; }
+}
+
+public class DPCommissionItem
+{
+    public Guid DPId { get; set; }
+    public string DPName { get; set; } = string.Empty;
+    public string DPPhone { get; set; } = string.Empty;
+    public int DeliveriesCompleted { get; set; }
+    public decimal DeliveryRevenue { get; set; }
+    public decimal CommissionEarned { get; set; }
+    public decimal CommissionRate { get; set; }
+}
+
+/// <summary>
+/// DPCM Wallet ViewModel
+/// </summary>
+public class DpcmWalletViewModel
+{
+    public Guid WalletId { get; set; }
+    public decimal CurrentBalance { get; set; }
+    public decimal HoldBalance { get; set; }
+    public decimal AvailableBalance => CurrentBalance - HoldBalance;
+    public decimal TotalWithdrawn { get; set; }
+    public decimal TotalEarned { get; set; }
+
+    // Bank Details
+    public string BankAccountNumber { get; set; } = string.Empty;
+    public string BankIFSC { get; set; } = string.Empty;
+    public string BankName { get; set; } = string.Empty;
+
+    // Recent Transactions
+    public List<DpcmWalletTransaction> RecentTransactions { get; set; } = new();
+
+    // Pending Withdrawals
+    public List<DpcmWithdrawalRequest> PendingWithdrawals { get; set; } = new();
+}
+
+public class DpcmWalletTransaction
+{
+    public Guid TransactionId { get; set; }
+    public string Type { get; set; } = string.Empty; // COMMISSION, WITHDRAWAL, BONUS, DEDUCTION
+    public decimal Amount { get; set; }
+    public decimal BalanceAfter { get; set; }
+    public string Description { get; set; } = string.Empty;
+    public string ReferenceId { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
+}
+
+public class DpcmWithdrawalRequest
+{
+    public Guid RequestId { get; set; }
+    public decimal Amount { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public string BankAccount { get; set; } = string.Empty;
+    public DateTime RequestedAt { get; set; }
+    public DateTime? ProcessedAt { get; set; }
+}
+
+/// <summary>
+/// DPCM Settlement Report ViewModel
+/// </summary>
+public class DpcmSettlementReportViewModel
+{
+    public Guid DPCMId { get; set; }
+
+    // Summary
+    public decimal TotalSettled { get; set; }
+    public decimal PendingSettlement { get; set; }
+    public decimal NextSettlementAmount { get; set; }
+    public DateTime? NextSettlementDate { get; set; }
+
+    // Settlement History
+    public List<DpcmSettlementItem> Settlements { get; set; } = new();
+
+    // Filters
+    public DateTime? FromDate { get; set; }
+    public DateTime? ToDate { get; set; }
+    public string? Status { get; set; }
+}
+
+public class DpcmSettlementItem
+{
+    public Guid SettlementId { get; set; }
+    public string SettlementNumber { get; set; } = string.Empty;
+    public decimal Amount { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public string BankAccount { get; set; } = string.Empty;
+    public string UTR { get; set; } = string.Empty;
+    public DateTime PeriodStart { get; set; }
+    public DateTime PeriodEnd { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? ProcessedAt { get; set; }
+}
+
+/// <summary>
+/// DPCM Notification ViewModel
+/// </summary>
+public class DpcmNotificationsViewModel
+{
+    public List<DpcmNotificationItem> Notifications { get; set; } = new();
+    public int UnreadCount { get; set; }
+    public int TotalCount { get; set; }
+    public int Page { get; set; } = 1;
+    public int PageSize { get; set; } = 20;
+    public int TotalPages { get; set; }
+}
+
+public class DpcmNotificationItem
+{
+    public Guid Id { get; set; }
+    public string Type { get; set; } = string.Empty; // INFO, WARNING, SUCCESS, ALERT
+    public string Title { get; set; } = string.Empty;
+    public string Message { get; set; } = string.Empty;
+    public string? ActionUrl { get; set; }
+    public bool IsRead { get; set; }
+    public DateTime CreatedAt { get; set; }
+}

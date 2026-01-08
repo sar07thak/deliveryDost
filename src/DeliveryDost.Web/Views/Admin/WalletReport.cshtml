@@ -1,0 +1,199 @@
+@model DeliveryDost.Web.ViewModels.Admin.WalletReportViewModel
+@{ ViewData["Title"] = "Wallet Report"; }
+
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="page-title"><i class="bi bi-wallet2 me-2"></i>Wallet Report</h1>
+            <p class="page-subtitle">View all user wallet balances and transactions</p>
+        </div>
+        <span class="badge bg-primary fs-6">@Model.TotalCount Wallets</span>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-subtitle mb-1 text-white-50">Total Balance</h6>
+                        <h3 class="card-title mb-0">@Model.TotalBalance.ToString("C0", new System.Globalization.CultureInfo("en-IN"))</h3>
+                    </div>
+                    <i class="bi bi-currency-rupee" style="font-size: 2rem; opacity: 0.5;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-warning text-dark">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-subtitle mb-1">Hold Balance</h6>
+                        <h3 class="card-title mb-0">@Model.TotalHoldBalance.ToString("C0", new System.Globalization.CultureInfo("en-IN"))</h3>
+                    </div>
+                    <i class="bi bi-hourglass-split" style="font-size: 2rem; opacity: 0.5;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-subtitle mb-1 text-white-50">Active Wallets</h6>
+                        <h3 class="card-title mb-0">@Model.ActiveWallets</h3>
+                    </div>
+                    <i class="bi bi-check-circle" style="font-size: 2rem; opacity: 0.5;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Filter by Role</label>
+                <select name="role" class="form-select" onchange="this.form.submit()">
+                    <option value="">All Roles</option>
+                    <option value="EC" selected="@(Model.RoleFilter == "EC")">End Consumer</option>
+                    <option value="BC" selected="@(Model.RoleFilter == "BC")">Business Consumer</option>
+                    <option value="DP" selected="@(Model.RoleFilter == "DP")">Delivery Partner</option>
+                    <option value="DPCM" selected="@(Model.RoleFilter == "DPCM")">DPCM</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <a asp-action="WalletReport" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-circle me-1"></i>Clear Filters
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Wallets Table -->
+<div class="card">
+    <div class="card-body p-0">
+        @if (Model.Wallets.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>User</th>
+                            <th>Phone</th>
+                            <th>Role</th>
+                            <th class="text-end">Balance</th>
+                            <th class="text-end">Hold</th>
+                            <th class="text-end">Total Credits</th>
+                            <th class="text-end">Total Debits</th>
+                            <th>Last Transaction</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var wallet in Model.Wallets)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@wallet.UserName</strong>
+                                </td>
+                                <td>
+                                    <small>@wallet.UserPhone</small>
+                                </td>
+                                <td>
+                                    <span class="badge @wallet.RoleBadgeClass">@wallet.UserRole</span>
+                                </td>
+                                <td class="text-end">
+                                    <strong class="text-success">@wallet.Balance.ToString("N0")</strong>
+                                </td>
+                                <td class="text-end">
+                                    @if (wallet.HoldBalance > 0)
+                                    {
+                                        <span class="text-warning">@wallet.HoldBalance.ToString("N0")</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">0</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <span class="text-success">+@wallet.TotalCredits.ToString("N0")</span>
+                                </td>
+                                <td class="text-end">
+                                    <span class="text-danger">-@wallet.TotalDebits.ToString("N0")</span>
+                                </td>
+                                <td>
+                                    @if (wallet.LastTransactionDate.HasValue)
+                                    {
+                                        <small>
+                                            @wallet.LastTransactionDate.Value.ToString("dd MMM yyyy")
+                                            <br />
+                                            <span class="badge @(wallet.LastTransactionType == "CREDIT" ? "bg-success" : "bg-danger") badge-sm">
+                                                @wallet.LastTransactionType
+                                            </span>
+                                        </small>
+                                    }
+                                    else
+                                    {
+                                        <small class="text-muted">No transactions</small>
+                                    }
+                                </td>
+                                <td>
+                                    @if (wallet.IsActive)
+                                    {
+                                        <span class="badge bg-success">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger">Inactive</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-wallet text-muted" style="font-size: 3rem;"></i>
+                <p class="text-muted mt-3">No wallets found</p>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Pagination -->
+@if (Model.TotalPages > 1)
+{
+    <nav class="mt-4">
+        <ul class="pagination justify-content-center">
+            @if (Model.CurrentPage > 1)
+            {
+                <li class="page-item">
+                    <a class="page-link" asp-action="WalletReport" asp-route-page="@(Model.CurrentPage - 1)" asp-route-role="@Model.RoleFilter">Previous</a>
+                </li>
+            }
+            @for (int i = 1; i <= Model.TotalPages; i++)
+            {
+                <li class="page-item @(Model.CurrentPage == i ? "active" : "")">
+                    <a class="page-link" asp-action="WalletReport" asp-route-page="@i" asp-route-role="@Model.RoleFilter">@i</a>
+                </li>
+            }
+            @if (Model.CurrentPage < Model.TotalPages)
+            {
+                <li class="page-item">
+                    <a class="page-link" asp-action="WalletReport" asp-route-page="@(Model.CurrentPage + 1)" asp-route-role="@Model.RoleFilter">Next</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}

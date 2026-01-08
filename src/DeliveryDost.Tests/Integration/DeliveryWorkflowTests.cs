@@ -41,16 +41,13 @@ namespace DeliveryDost.Tests.Integration
         // TEST: CREATE DELIVERY
         // =====================================================
         [Fact]
-        public async Task CreateDelivery_WithValidData_ShouldCreateWithPendingStatus()
+        public async Task CreateDelivery_WithValidData_ShouldCreateWithCreatedStatus()
         {
             // Arrange
             var requester = await _context.Users
-                .FirstOrDefaultAsync(u => u.Role == UserRole.BC && u.IsActive);
+                .FirstOrDefaultAsync(u => u.Role == UserRole.DBC && u.IsActive);
 
-            var packageType = await _context.MasterPackageTypes
-                .FirstOrDefaultAsync(p => p.IsActive);
-
-            if (requester == null || packageType == null)
+            if (requester == null)
             {
                 // Skip if prerequisites not met
                 return;
@@ -60,33 +57,26 @@ namespace DeliveryDost.Tests.Integration
             var delivery = new Delivery
             {
                 Id = deliveryId,
-                DeliveryNumber = $"DEL-TEST-{DateTime.Now:yyyyMMddHHmmss}",
                 RequesterId = requester.Id,
-                RequesterType = "BC",
-                PackageTypeId = packageType.Id,
+                RequesterType = "DBC",
+                PackageType = "parcel",
                 PackageDescription = "Integration Test Package",
-                PackageWeight = 2.5m,
-                PickupAddress = "Test Pickup Address",
-                PickupCity = "Jaipur",
-                PickupState = "Rajasthan",
-                PickupPincode = "302001",
-                PickupLatitude = 26.9124m,
-                PickupLongitude = 75.7873m,
+                WeightKg = 2.5m,
+                PickupAddress = "Test Pickup Address, Jaipur",
+                PickupLat = 26.9124m,
+                PickupLng = 75.7873m,
                 PickupContactName = "Test Contact",
                 PickupContactPhone = "9876543210",
-                DropAddress = "Test Drop Address",
-                DropCity = "Jaipur",
-                DropState = "Rajasthan",
-                DropPincode = "302017",
-                DropLatitude = 26.8650m,
-                DropLongitude = 75.8120m,
+                DropAddress = "Test Drop Address, Jaipur",
+                DropLat = 26.8650m,
+                DropLng = 75.8120m,
                 DropContactName = "Drop Contact",
                 DropContactPhone = "9876543211",
                 DistanceKm = 8.5m,
                 EstimatedDurationMinutes = 25,
-                BasePrice = 150m,
                 EstimatedPrice = 150m,
-                Status = DeliveryStatus.PENDING,
+                Status = "CREATED",
+                Priority = "ASAP",
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
@@ -98,7 +88,7 @@ namespace DeliveryDost.Tests.Integration
             // Assert
             var savedDelivery = await _context.Deliveries.FindAsync(deliveryId);
             Assert.NotNull(savedDelivery);
-            Assert.Equal(DeliveryStatus.PENDING, savedDelivery.Status);
+            Assert.Equal("CREATED", savedDelivery.Status);
 
             // Cleanup
             _context.Deliveries.Remove(savedDelivery);
@@ -109,16 +99,14 @@ namespace DeliveryDost.Tests.Integration
         // TEST: STATUS TRANSITIONS
         // =====================================================
         [Theory]
-        [InlineData(DeliveryStatus.PENDING, DeliveryStatus.MATCHING)]
-        [InlineData(DeliveryStatus.MATCHING, DeliveryStatus.ASSIGNED)]
-        [InlineData(DeliveryStatus.ASSIGNED, DeliveryStatus.ACCEPTED)]
-        [InlineData(DeliveryStatus.ACCEPTED, DeliveryStatus.REACHED_PICKUP)]
-        [InlineData(DeliveryStatus.REACHED_PICKUP, DeliveryStatus.PICKED_UP)]
-        [InlineData(DeliveryStatus.PICKED_UP, DeliveryStatus.IN_TRANSIT)]
-        [InlineData(DeliveryStatus.IN_TRANSIT, DeliveryStatus.REACHED_DROP)]
-        [InlineData(DeliveryStatus.REACHED_DROP, DeliveryStatus.DELIVERED)]
+        [InlineData("CREATED", "MATCHING")]
+        [InlineData("MATCHING", "ASSIGNED")]
+        [InlineData("ASSIGNED", "ACCEPTED")]
+        [InlineData("ACCEPTED", "PICKED_UP")]
+        [InlineData("PICKED_UP", "IN_TRANSIT")]
+        [InlineData("IN_TRANSIT", "DELIVERED")]
         public async Task StatusTransition_ValidTransition_ShouldSucceed(
-            DeliveryStatus fromStatus, DeliveryStatus toStatus)
+            string fromStatus, string toStatus)
         {
             // Arrange
             var delivery = await CreateTestDelivery(fromStatus);
@@ -128,16 +116,13 @@ namespace DeliveryDost.Tests.Integration
             delivery.Status = toStatus;
             delivery.UpdatedAt = DateTime.UtcNow;
 
-            // Set appropriate timestamp based on status
-            SetStatusTimestamp(delivery, toStatus);
-
             _context.Deliveries.Update(delivery);
             await _context.SaveChangesAsync();
 
             // Assert
             _context.Entry(delivery).State = EntityState.Detached;
             var updatedDelivery = await _context.Deliveries.FindAsync(delivery.Id);
-            Assert.Equal(toStatus, updatedDelivery.Status);
+            Assert.Equal(toStatus, updatedDelivery!.Status);
 
             // Cleanup
             await CleanupTestDelivery(delivery.Id);
@@ -150,12 +135,12 @@ namespace DeliveryDost.Tests.Integration
         public async Task AssignDeliveryPartner_ShouldUpdateAssignment()
         {
             // Arrange
-            var delivery = await CreateTestDelivery(DeliveryStatus.MATCHING);
+            var delivery = await CreateTestDelivery("MATCHING");
             if (delivery == null) return;
 
             var dp = await _context.DeliveryPartnerProfiles
                 .Include(d => d.User)
-                .FirstOrDefaultAsync(d => d.IsVerified && d.Status == DPStatus.ACTIVE);
+                .FirstOrDefaultAsync(d => d.IsActive);
 
             if (dp == null)
             {
@@ -164,7 +149,7 @@ namespace DeliveryDost.Tests.Integration
             }
 
             // Act
-            delivery.Status = DeliveryStatus.ASSIGNED;
+            delivery.Status = "ASSIGNED";
             delivery.AssignedDPId = dp.UserId;
             delivery.AssignedAt = DateTime.UtcNow;
             delivery.UpdatedAt = DateTime.UtcNow;
@@ -176,7 +161,7 @@ namespace DeliveryDost.Tests.Integration
             _context.Entry(delivery).State = EntityState.Detached;
             var updatedDelivery = await _context.Deliveries.FindAsync(delivery.Id);
 
-            Assert.Equal(DeliveryStatus.ASSIGNED, updatedDelivery.Status);
+            Assert.Equal("ASSIGNED", updatedDelivery!.Status);
             Assert.Equal(dp.UserId, updatedDelivery.AssignedDPId);
             Assert.NotNull(updatedDelivery.AssignedAt);
 
@@ -188,17 +173,15 @@ namespace DeliveryDost.Tests.Integration
         // TEST: COMPLETE DELIVERY
         // =====================================================
         [Fact]
-        public async Task CompleteDelivery_ShouldSetFinalPriceAndTimestamp()
+        public async Task CompleteDelivery_ShouldSetFinalPrice()
         {
             // Arrange
-            var delivery = await CreateTestDelivery(DeliveryStatus.REACHED_DROP);
+            var delivery = await CreateTestDelivery("IN_TRANSIT");
             if (delivery == null) return;
 
             // Act
-            delivery.Status = DeliveryStatus.DELIVERED;
-            delivery.DeliveredAt = DateTime.UtcNow;
+            delivery.Status = "DELIVERED";
             delivery.FinalPrice = delivery.EstimatedPrice;
-            delivery.OTPVerified = true;
             delivery.UpdatedAt = DateTime.UtcNow;
 
             _context.Deliveries.Update(delivery);
@@ -208,10 +191,8 @@ namespace DeliveryDost.Tests.Integration
             _context.Entry(delivery).State = EntityState.Detached;
             var completed = await _context.Deliveries.FindAsync(delivery.Id);
 
-            Assert.Equal(DeliveryStatus.DELIVERED, completed.Status);
-            Assert.NotNull(completed.DeliveredAt);
+            Assert.Equal("DELIVERED", completed!.Status);
             Assert.NotNull(completed.FinalPrice);
-            Assert.True(completed.OTPVerified);
 
             // Cleanup
             await CleanupTestDelivery(delivery.Id);
@@ -221,14 +202,14 @@ namespace DeliveryDost.Tests.Integration
         // TEST: CANCEL DELIVERY
         // =====================================================
         [Fact]
-        public async Task CancelDelivery_FromPending_ShouldSucceed()
+        public async Task CancelDelivery_FromCreated_ShouldSucceed()
         {
             // Arrange
-            var delivery = await CreateTestDelivery(DeliveryStatus.PENDING);
+            var delivery = await CreateTestDelivery("CREATED");
             if (delivery == null) return;
 
             // Act
-            delivery.Status = DeliveryStatus.CANCELLED;
+            delivery.Status = "CANCELLED";
             delivery.CancellationReason = "Customer requested cancellation";
             delivery.CancelledAt = DateTime.UtcNow;
             delivery.UpdatedAt = DateTime.UtcNow;
@@ -240,7 +221,7 @@ namespace DeliveryDost.Tests.Integration
             _context.Entry(delivery).State = EntityState.Detached;
             var cancelled = await _context.Deliveries.FindAsync(delivery.Id);
 
-            Assert.Equal(DeliveryStatus.CANCELLED, cancelled.Status);
+            Assert.Equal("CANCELLED", cancelled!.Status);
             Assert.NotNull(cancelled.CancelledAt);
             Assert.NotNull(cancelled.CancellationReason);
 
@@ -255,7 +236,7 @@ namespace DeliveryDost.Tests.Integration
         public async Task AddDeliveryEvent_ShouldCreateEventRecord()
         {
             // Arrange
-            var delivery = await CreateTestDelivery(DeliveryStatus.PENDING);
+            var delivery = await CreateTestDelivery("CREATED");
             if (delivery == null) return;
 
             var eventId = Guid.NewGuid();
@@ -263,10 +244,11 @@ namespace DeliveryDost.Tests.Integration
             {
                 Id = eventId,
                 DeliveryId = delivery.Id,
-                Status = "PENDING",
-                EventTime = DateTime.UtcNow,
-                Description = "Delivery request created via integration test",
-                CreatedAt = DateTime.UtcNow
+                EventType = "CREATED",
+                FromStatus = null,
+                ToStatus = "CREATED",
+                ActorType = "SYSTEM",
+                Timestamp = DateTime.UtcNow
             };
 
             // Act
@@ -277,6 +259,7 @@ namespace DeliveryDost.Tests.Integration
             var savedEvent = await _context.DeliveryEvents.FindAsync(eventId);
             Assert.NotNull(savedEvent);
             Assert.Equal(delivery.Id, savedEvent.DeliveryId);
+            Assert.Equal("CREATED", savedEvent.EventType);
 
             // Cleanup
             _context.DeliveryEvents.Remove(savedEvent);
@@ -290,7 +273,7 @@ namespace DeliveryDost.Tests.Integration
         public async Task GetDeliveriesByStatus_ShouldFilterCorrectly()
         {
             // Arrange
-            var status = DeliveryStatus.DELIVERED;
+            var status = "DELIVERED";
 
             // Act
             var deliveries = await _context.Deliveries
@@ -305,55 +288,46 @@ namespace DeliveryDost.Tests.Integration
         // =====================================================
         // HELPER METHODS
         // =====================================================
-        private async Task<Delivery> CreateTestDelivery(DeliveryStatus initialStatus)
+        private async Task<Delivery?> CreateTestDelivery(string initialStatus)
         {
             var requester = await _context.Users
-                .FirstOrDefaultAsync(u => u.Role == UserRole.BC && u.IsActive);
+                .FirstOrDefaultAsync(u => u.Role == UserRole.DBC && u.IsActive);
 
-            var packageType = await _context.MasterPackageTypes
-                .FirstOrDefaultAsync(p => p.IsActive);
-
-            if (requester == null || packageType == null) return null;
+            if (requester == null) return null;
 
             var dp = await _context.DeliveryPartnerProfiles
-                .FirstOrDefaultAsync(d => d.IsVerified && d.Status == DPStatus.ACTIVE);
+                .FirstOrDefaultAsync(d => d.IsActive);
 
             var delivery = new Delivery
             {
                 Id = Guid.NewGuid(),
-                DeliveryNumber = $"DEL-TEST-{DateTime.Now.Ticks}",
                 RequesterId = requester.Id,
-                RequesterType = "BC",
-                PackageTypeId = packageType.Id,
+                RequesterType = "DBC",
+                PackageType = "parcel",
                 PackageDescription = "Test Package",
-                PackageWeight = 1m,
+                WeightKg = 1m,
                 PickupAddress = "Test Pickup",
-                PickupCity = "Jaipur",
-                PickupState = "Rajasthan",
-                PickupPincode = "302001",
-                PickupLatitude = 26.9124m,
-                PickupLongitude = 75.7873m,
+                PickupLat = 26.9124m,
+                PickupLng = 75.7873m,
                 PickupContactName = "Pickup",
                 PickupContactPhone = "9999999999",
                 DropAddress = "Test Drop",
-                DropCity = "Jaipur",
-                DropState = "Rajasthan",
-                DropPincode = "302017",
-                DropLatitude = 26.8650m,
-                DropLongitude = 75.8120m,
+                DropLat = 26.8650m,
+                DropLng = 75.8120m,
                 DropContactName = "Drop",
                 DropContactPhone = "9999999998",
                 DistanceKm = 5m,
                 EstimatedDurationMinutes = 15,
-                BasePrice = 100m,
                 EstimatedPrice = 100m,
                 Status = initialStatus,
+                Priority = "ASAP",
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
 
             // Set DP for certain statuses
-            if (initialStatus >= DeliveryStatus.ASSIGNED && dp != null)
+            if ((initialStatus == "ASSIGNED" || initialStatus == "ACCEPTED" ||
+                 initialStatus == "PICKED_UP" || initialStatus == "IN_TRANSIT") && dp != null)
             {
                 delivery.AssignedDPId = dp.UserId;
                 delivery.AssignedAt = DateTime.UtcNow;
@@ -363,32 +337,6 @@ namespace DeliveryDost.Tests.Integration
             await _context.SaveChangesAsync();
 
             return delivery;
-        }
-
-        private void SetStatusTimestamp(Delivery delivery, DeliveryStatus status)
-        {
-            switch (status)
-            {
-                case DeliveryStatus.ASSIGNED:
-                    delivery.AssignedAt = DateTime.UtcNow;
-                    break;
-                case DeliveryStatus.ACCEPTED:
-                    delivery.AcceptedAt = DateTime.UtcNow;
-                    break;
-                case DeliveryStatus.REACHED_PICKUP:
-                    delivery.ReachedPickupAt = DateTime.UtcNow;
-                    break;
-                case DeliveryStatus.PICKED_UP:
-                    delivery.PickedUpAt = DateTime.UtcNow;
-                    break;
-                case DeliveryStatus.REACHED_DROP:
-                    delivery.ReachedDropAt = DateTime.UtcNow;
-                    break;
-                case DeliveryStatus.DELIVERED:
-                    delivery.DeliveredAt = DateTime.UtcNow;
-                    delivery.FinalPrice = delivery.EstimatedPrice;
-                    break;
-            }
         }
 
         private async Task CleanupTestDelivery(Guid deliveryId)

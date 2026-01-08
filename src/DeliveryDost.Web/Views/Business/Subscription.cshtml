@@ -1,0 +1,121 @@
+@model DeliveryDost.Web.ViewModels.Business.BCSubscriptionPageViewModel
+@{ ViewData["Title"] = "Subscription"; }
+
+<div class="page-header">
+    <h1 class="page-title"><i class="bi bi-star me-2"></i>Subscription Plans</h1>
+    <p class="page-subtitle">Choose the plan that fits your business needs.</p>
+</div>
+
+<!-- Current Plan -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h5 class="mb-1">Current Plan: <strong class="text-primary">@Model.CurrentPlan</strong></h5>
+                @if (Model.PlanExpiry.HasValue)
+                {
+                    <p class="text-muted mb-0">Expires on @Model.PlanExpiry.Value.ToString("dd MMM yyyy")</p>
+                }
+                else
+                {
+                    <p class="text-muted mb-0">No active subscription</p>
+                }
+            </div>
+            <div class="col-md-4 text-md-end">
+                <span class="badge bg-success fs-6">Active</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Available Plans -->
+<div class="row g-4">
+    @foreach (var plan in Model.AvailablePlans)
+    {
+        var isCurrentPlan = plan.Name == Model.CurrentPlan;
+        <div class="col-md-6 col-lg-3">
+            <div class="card h-100 @(isCurrentPlan ? "border-primary" : "")">
+                <div class="card-header text-center @(isCurrentPlan ? "bg-primary text-white" : "")">
+                    <h5 class="mb-0">@plan.Name</h5>
+                </div>
+                <div class="card-body text-center">
+                    <div class="mb-4">
+                        @if (plan.Price == 0)
+                        {
+                            <h2 class="mb-0">Free</h2>
+                        }
+                        else
+                        {
+                            <h2 class="mb-0">&#8377;@plan.Price.ToString("N0")</h2>
+                            <small class="text-muted">/month</small>
+                        }
+                    </div>
+                    <p class="text-muted mb-3">
+                        <strong>@plan.DeliveryLimit</strong>
+                    </p>
+                    <ul class="list-unstyled text-start">
+                        @foreach (var feature in plan.Features)
+                        {
+                            <li class="mb-2">
+                                <i class="bi bi-check-circle-fill text-success me-2"></i>@feature
+                            </li>
+                        }
+                    </ul>
+                </div>
+                <div class="card-footer bg-transparent">
+                    @if (isCurrentPlan)
+                    {
+                        <button class="btn btn-outline-primary w-100" disabled>Current Plan</button>
+                    }
+                    else
+                    {
+                        <form asp-action="UpgradePlan" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="plan" value="@plan.Name" />
+                            <button type="submit" class="btn btn-primary w-100">
+                                @(plan.Price > (Model.AvailablePlans.FirstOrDefault(p => p.Name == Model.CurrentPlan)?.Price ?? 0) ? "Upgrade" : "Select")
+                            </button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Payment History -->
+@if (Model.PaymentHistory.Any())
+{
+    <div class="card mt-4">
+        <div class="card-header">
+            <span><i class="bi bi-receipt me-2"></i>Payment History</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Transaction ID</th>
+                            <th>Plan</th>
+                            <th>Amount</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var payment in Model.PaymentHistory)
+                        {
+                            <tr>
+                                <td>@payment.TransactionId</td>
+                                <td>@payment.Plan</td>
+                                <td>&#8377;@payment.Amount.ToString("N0")</td>
+                                <td>@payment.PaymentDate.ToString("dd MMM yyyy")</td>
+                                <td><span class="badge @payment.StatusBadgeClass">@payment.Status</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}

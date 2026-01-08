@@ -522,6 +522,137 @@ public class SelectOption
     }
 }
 
+/// <summary>
+/// Unified My Deliveries ViewModel for DPs with tabs
+/// </summary>
+public class DPMyDeliveriesViewModel
+{
+    public string ActiveTab { get; set; } = "available"; // available, active, history
+    public bool IsOnline { get; set; }
+    public DPAvailabilityViewModel Availability { get; set; } = new();
+
+    // Available tab data
+    public List<AvailableDeliveryItemViewModel> AvailableDeliveries { get; set; } = new();
+
+    // Active tab data
+    public List<ActiveDeliveryItemViewModel> ActiveDeliveries { get; set; } = new();
+
+    // History tab data
+    public List<DeliveryHistoryItemViewModel> CompletedDeliveries { get; set; } = new();
+
+    // Counts for tab badges
+    public int AvailableCount => AvailableDeliveries.Count;
+    public int ActiveCount => ActiveDeliveries.Count;
+    public int CompletedCount { get; set; }
+}
+
+public class ActiveDeliveryItemViewModel
+{
+    public Guid Id { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public string PickupAddress { get; set; } = string.Empty;
+    public string DropAddress { get; set; } = string.Empty;
+    public decimal PickupLat { get; set; }
+    public decimal PickupLng { get; set; }
+    public decimal DropLat { get; set; }
+    public decimal DropLng { get; set; }
+    public decimal? DistanceKm { get; set; }
+    public decimal? EstimatedEarning { get; set; }
+    public string PackageType { get; set; } = string.Empty;
+    public decimal WeightKg { get; set; }
+    public string Priority { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
+    public DateTime? AcceptedAt { get; set; }
+    public string? PickupContactName { get; set; }
+    public string? PickupContactPhone { get; set; }
+    public string? DropContactName { get; set; }
+    public string? DropContactPhone { get; set; }
+
+    public string StatusBadgeClass => Status switch
+    {
+        "ASSIGNED" => "bg-primary",
+        "ACCEPTED" => "bg-primary",
+        "PICKED_UP" => "bg-warning text-dark",
+        "IN_TRANSIT" => "bg-info",
+        _ => "bg-secondary"
+    };
+
+    public string NextAction => Status switch
+    {
+        "ASSIGNED" or "ACCEPTED" => "Navigate to Pickup",
+        "PICKED_UP" => "Start Transit",
+        "IN_TRANSIT" => "Complete Delivery",
+        _ => "View Details"
+    };
+}
+
+public class DeliveryHistoryItemViewModel
+{
+    public Guid Id { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public string PickupAddress { get; set; } = string.Empty;
+    public string DropAddress { get; set; } = string.Empty;
+    public decimal? DistanceKm { get; set; }
+    public decimal? Earned { get; set; }
+    public string PackageType { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
+    public DateTime? CompletedAt { get; set; }
+    public decimal? Rating { get; set; }
+
+    public string StatusBadgeClass => Status switch
+    {
+        "DELIVERED" => "bg-success",
+        "CANCELLED" => "bg-danger",
+        _ => "bg-secondary"
+    };
+}
+
+/// <summary>
+/// ViewModel for placing a bid on a delivery
+/// </summary>
+public class PlaceBidViewModel : IValidatableObject
+{
+    [Required]
+    public Guid DeliveryId { get; set; }
+
+    public decimal MinBid { get; set; }
+    public decimal MaxBid { get; set; }
+    public decimal SuggestedBid { get; set; }
+
+    [Required(ErrorMessage = "Bid amount is required")]
+    [Range(1, 100000, ErrorMessage = "Bid amount must be between ₹1 and ₹100,000")]
+    [Display(Name = "Bid Amount")]
+    public decimal BidAmount { get; set; }
+
+    [StringLength(500, ErrorMessage = "Notes cannot exceed 500 characters")]
+    [Display(Name = "Notes (Optional)")]
+    public string? Notes { get; set; }
+
+    [Range(1, 480, ErrorMessage = "Estimated time must be between 1 and 480 minutes")]
+    [Display(Name = "Estimated Delivery Time (minutes)")]
+    public int EstimatedMinutes { get; set; }
+
+    /// <summary>
+    /// Custom validation for min/max bid amounts
+    /// </summary>
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (MinBid > 0 && BidAmount < MinBid)
+        {
+            yield return new ValidationResult(
+                $"Bid amount cannot be less than minimum bid of ₹{MinBid:N0}",
+                new[] { nameof(BidAmount) });
+        }
+
+        if (MaxBid > 0 && BidAmount > MaxBid)
+        {
+            yield return new ValidationResult(
+                $"Bid amount cannot exceed maximum bid of ₹{MaxBid:N0}",
+                new[] { nameof(BidAmount) });
+        }
+    }
+}
+
 #region Sprint 6: Delivery Lifecycle & POD
 
 /// <summary>

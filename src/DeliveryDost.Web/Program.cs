@@ -168,6 +168,9 @@ builder.Services.AddScoped<IDPCMManagementService, DPCMManagementService>();
 // BC API Integration Services
 // ===========================================
 builder.Services.AddScoped<IBCApiService, BCApiService>();
+builder.Services.AddScoped<IBCPickupLocationService, BCPickupLocationService>();
+builder.Services.AddScoped<IBCBankAccountService, BCBankAccountService>();
+builder.Services.AddScoped<IBCSubscriptionService, BCSubscriptionService>();
 builder.Services.AddHttpClient(); // For webhook delivery
 
 // ===========================================
@@ -179,6 +182,11 @@ builder.Services.AddScoped<IPoolRouteService, PoolRouteService>();
 // News & Notification Services
 // ===========================================
 builder.Services.AddScoped<INotificationService, NotificationService>();
+
+// ===========================================
+// Dummy Data Seeder (Development/Demo)
+// ===========================================
+builder.Services.AddScoped<IDummyDataSeeder, DummyDataSeeder>();
 
 // ===========================================
 // External API Clients (Mock for MVP)
