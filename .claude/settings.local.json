@@ -48,7 +48,8 @@
       "Bash(timeout /t 10 /nobreak)",
       "Bash(cmd.exe /c \"taskkill /F /PID 14280\")",
       "Bash(git checkout:*)",
-      "Bash(git add:*)"
+      "Bash(git add:*)",
+      "Bash(git commit -m \"$\\(cat <<''EOF''\nAdd v2 stakeholder dashboards, reports, and multi-role features\n\nMajor feature additions:\n- Add Business and Consumer controllers with full CRUD operations\n- Add Admin reports: Payment, Settlement, Wallet, and Revenue dashboards\n- Add DPCM features: Commission reports, Settlement reports, Wallet, Notifications\n- Add Delivery features: MyDeliveries view and enhanced tracking\n- Add BCPickupLocationService and DummyDataSeeder services\n- Add DeliveryStatus and TransactionType enums\n- Add SQL stored procedures for dashboards and financial reports\n\nDashboard enhancements:\n- Enhanced Admin, Business, Consumer, and DP dashboards\n- Updated DPCM dashboard with commission and DP management\n- Improved shared layout with role-based navigation\n\nDocumentation updates:\n- Add v2.0 SRS, Development Plan, and Test Cases\n- Add comprehensive testing documentation and test plans\n- Remove outdated role-specific testing docs\n\n🤖 Generated with [Claude Code]\\(https://claude.com/claude-code\\)\n\nCo-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>\nEOF\n\\)\")"
     ],
     "deny": [],
     "ask": []
